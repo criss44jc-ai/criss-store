@@ -30,6 +30,9 @@ function pfEstilos() {
   .pf-met{border:2px solid var(--ln,#dde3ea);border-radius:14px;padding:12px;margin:8px 0}
   .pf-met img{display:block;max-width:220px;width:100%;margin:8px auto;border-radius:10px}
   .pf-met .tx{white-space:pre-line;background:#f4f6f9;border-radius:10px;padding:10px;margin-top:6px;font-size:15px}
+  .avp{display:flex;gap:10px;align-items:center;justify-content:space-between;border-radius:14px;padding:12px 14px;margin:12px 0;border:2px solid #f59f00;background:#fff3bf}
+  .avp.hoy{border-color:#f76707;background:#ffe8cc}.avp.venc{border-color:#e03131;background:#ffe3e3}
+  .avp b{display:block;font-size:16px}.avp .btn{margin:0;flex:none}
   .suc-card{border:2px solid var(--ink,#12263a);border-radius:14px;background:#fff;padding:12px 14px;margin:12px 0}
   .suc-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.suc-btns .btn{margin:0;text-decoration:none;display:inline-block}`;
   document.head.appendChild(st);
@@ -45,11 +48,17 @@ function pfMontar() {
       <div class="pf-btns"><label class="btn sm" style="cursor:pointer">📷 Subir mi foto<input type="file" id="pffoto" accept="image/*" hidden></label>
         <button class="btn sm" id="pfquitar">Quitar foto</button><button class="btn sm" id="pfavatar">Elegir avatar</button></div></div></div>
     <div class="msg" id="pfmsg"></div>
+    <div id="pftamw" style="margin:6px 0"><label style="font-weight:700">🐾 Tamaño de la mascota</label>
+      <select id="pftam"><option value="grande">Grande</option><option value="mediana">Mediana</option><option value="pequena">Pequeña</option><option value="minima">Muy pequeña</option></select></div>
     <h3>💳 Pedidos por pagar</h3><div id="pfresumen"></div><div id="pfpend"></div>
     <button class="btn go" id="pfpagar" style="width:100%;margin-top:6px">Pagar ahora</button>
     <h3>🏦 Cómo pagar</h3><div id="pfmet"></div>
-    <details style="margin-top:10px"><summary><b>🧾 Mis últimos pedidos pagados</b></summary><div id="pfpag" style="margin-top:6px"></div></details>
   </div></div>`;
+  const av = document.createElement('div');
+  av.innerHTML = `<div id="pfaviso" class="pf-sheet hide" style="align-items:center;padding:16px"><div style="border-radius:18px;text-align:center">
+    <div style="font-size:56px;line-height:1" id="pfavi">💳</div><h2 id="pfavt" style="margin:8px 0 4px"></h2><div id="pfavx" style="font-size:17px;margin-bottom:10px"></div>
+    <button class="btn go" id="pfavpagar" style="width:100%">Pagar ahora</button><button class="btn" id="pfavx2" style="width:100%;margin-top:8px">Más tarde</button></div></div>`;
+  document.body.appendChild(av.firstChild);
   while (d.firstChild) document.body.appendChild(d.firstChild);
   pfq('pfx').onclick = () => pfq('pfsheet').classList.add('hide');
   pfq('pfsheet').onclick = e => { if (e.target === pfq('pfsheet')) pfq('pfsheet').classList.add('hide'); };
@@ -57,6 +66,9 @@ function pfMontar() {
   pfq('pfpagar').onclick = () => { pfq('pfsheet').classList.add('hide'); abrirPago(); };
   pfq('pffoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pfSubirFoto(f); };
   pfq('pfquitar').onclick = pfQuitarFoto;
+  pfq('pftam').onchange = e => { try { localStorage.setItem('mascota_tam', e.target.value); } catch (err) {} aplicarTamanoMascota(); aplicarPosMascota(); };
+  pfq('pfavpagar').onclick = () => { pfq('pfaviso').classList.add('hide'); abrirPago(); };
+  pfq('pfavx2').onclick = () => pfq('pfaviso').classList.add('hide');
   pfq('pfsheet').addEventListener('click', async e => {
     const b = e.target.closest('[data-pfcopiar]'); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.pfcopiar); b.textContent = 'Copiado ✓'; } catch (err) { b.textContent = 'No se pudo copiar'; }
@@ -70,6 +82,7 @@ async function pfAbrir() {
   const c = pfq('cl').value;
   if (!c) { say('bm', 'Primero elige tu nombre.', true); return; }
   say('pfmsg', ''); pfPintarCabecera(c);
+  pfq('pftamw').classList.toggle('hide', !MASC_PUEDE); pfq('pftam').value = tamanoMascota();
   pfq('pfpend').innerHTML = '<div class="mu">Cargando…</div>'; pfq('pfmet').innerHTML = ''; pfq('pfsheet').classList.remove('hide');
   const [ped, met] = await Promise.all([sb.rpc('mis_pedidos', { p_cliente: c }), pfCargarMetodos(c)]);
   if (ped.error) { pfq('pfpend').innerHTML = '<div class="mu">No se pudieron cargar tus pedidos. Revisa tu internet.</div>'; }
@@ -91,7 +104,6 @@ function pfPintarCabecera(c) {
 function pfPintarPedidos() {
   const hoy = pfHoy(), debe = p => Math.max(0, Number(p.monto) - Number(p.pagado || 0));
   const pend = PF.pedidos.filter(p => !p.pagada).sort((a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id));
-  const pag = PF.pedidos.filter(p => p.pagada).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
   const total = pend.reduce((s, p) => s + debe(p), 0), venc = pend.filter(p => p.vence < hoy).reduce((s, p) => s + debe(p), 0), toca = pend.filter(p => p.vence <= hoy).reduce((s, p) => s + debe(p), 0);
   pfq('pfresumen').innerHTML = pend.length ? `<div class="pf-res"><div><b>${pfMoney(total)}</b><span>Total por pagar</span></div><div class="${toca > 0 ? 'mal' : ''}"><b>${pfMoney(toca)}</b><span>Toca pagar hoy</span></div><div class="${venc > 0 ? 'mal' : ''}"><b>${pfMoney(venc)}</b><span>Vencido</span></div></div>` : '';
   pfq('pfpend').innerHTML = pend.length ? pend.map(p => {
@@ -104,7 +116,6 @@ function pfPintarPedidos() {
     return `<div class="pf-ped ${tarde ? 'venc' : ''}"><div style="min-width:0"><b>${esc(p.producto)} × ${p.cantidad}</b><div class="mu">${esc(p.factura || '')} · pedido del ${pfDdmm(String(p.fecha).slice(0, 10))}</div>${parcial}${badge}</div><b style="white-space:nowrap">${pfMoney(debe(p))}</b></div>`;
   }).join('') : '<div class="jg-ok" style="margin:8px 0;font-weight:700;color:#0b7a75">✅ ¡Estás al día! No tienes pagos pendientes. 🎉</div>';
   pfq('pfpagar').classList.toggle('hide', !pend.length);
-  pfq('pfpag').innerHTML = pag.length ? pag.map(p => `<div class="pf-ped"><div style="min-width:0"><b>${esc(p.producto)} × ${p.cantidad}</b><div class="mu">${esc(p.factura || '')} · ${pfDdmm(String(p.fecha).slice(0, 10))}</div></div><b>${pfMoney(p.monto)}</b></div>`).join('') : '<div class="mu">Todavía no tienes pedidos pagados.</div>';
 }
 
 /* ---------------- métodos de pago ---------------- */
@@ -168,4 +179,46 @@ async function sucCargar() {
     box.innerHTML = `<b>🏬 También puedes pedir en:</b><div class="suc-btns">${SUC.lista.map(s => `<a class="btn" href="${sucUrl(s.destino_id)}">📍 ${esc(s.etiqueta)}</a>`).join('')}</div>`;
   }
   if (typeof cat !== 'undefined' && cat.length) renderMenu(secciones());
+}
+
+/* ---------------- avisos de pago: cuando el pago se acerca, llega el día o está vencido ---------------- */
+const PFAV = { activo: true, dias: 3, esperando: false };
+const pfDiasHasta = v => Math.round((new Date(v + 'T00:00:00') - new Date(pfHoy() + 'T00:00:00')) / 86400000);
+async function avisoPagoRevisar() {
+  const c = pfq('cl').value, quitar = () => { const b = pfq('avisopago'); if (b) b.remove(); };
+  if (!c || !PFAV.activo) { quitar(); return; }
+  let ped = null;
+  if (navigator.onLine !== false) {
+    const r = await sb.rpc('mis_pedidos', { p_cliente: c });
+    if (!r.error) { ped = (r.data || []).filter(p => !p.pagada); try { localStorage.setItem('ped_' + c, JSON.stringify(ped)); } catch (e) {} }
+  }
+  if (!ped) { try { ped = JSON.parse(localStorage.getItem('ped_' + c) || 'null'); } catch (e) {} }     // sin internet: usa la última copia que guardó
+  if (!ped || !ped.length) { quitar(); return; }
+  const hoy = pfHoy(), debe = p => Math.max(0, Number(p.monto) - Number(p.pagado || 0)), suma = a => a.reduce((s, p) => s + debe(p), 0);
+  const venc = ped.filter(p => p.vence < hoy), hoyP = ped.filter(p => p.vence === hoy), prox = ped.filter(p => p.vence > hoy && pfDiasHasta(p.vence) <= PFAV.dias);
+  let nivel = null, titulo = '', texto = '';
+  if (venc.length) { nivel = 'venc'; titulo = 'Tienes un pago vencido'; texto = `Debes ${pfMoney(suma(venc))} de ${venc.length} pedido${venc.length === 1 ? '' : 's'}. ¡Paga lo antes posible!`; }
+  else if (hoyP.length) { nivel = 'hoy'; titulo = 'Hoy toca pagar'; texto = `Tu pago de ${pfMoney(suma(hoyP))} vence hoy.`; }
+  else if (prox.length) { const d = Math.min(...prox.map(p => pfDiasHasta(p.vence))), v = prox.filter(p => pfDiasHasta(p.vence) === d)[0].vence; nivel = 'prox'; titulo = 'Tu pago se acerca'; texto = `${pfMoney(suma(prox))} vence ${d === 1 ? 'mañana' : 'en ' + d + ' días'} (${pfDdmm(v)}).`; }
+  if (!nivel) { quitar(); return; }
+  let box = pfq('avisopago');
+  if (!box) { box = document.createElement('div'); box.id = 'avisopago'; const ref = pfq('cl').closest('.card'); if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref.nextSibling); }
+  box.className = 'avp ' + nivel;
+  box.innerHTML = `<div><b>${nivel === 'venc' ? '⚠️' : nivel === 'hoy' ? '💳' : '⏰'} ${titulo}</b><div>${texto}</div></div><button class="btn sm go" id="avpbtn">${nivel === 'prox' ? 'Ver' : 'Pagar'}</button>`;
+  pfq('avpbtn').onclick = () => (nivel === 'prox' ? pfAbrir() : abrirPago());
+  if (nivel !== 'prox') {                                              // cuando ya toca o está vencido: una ventana por día
+    const clave = 'aviso_' + c, marca = hoy + nivel; let visto = null; try { visto = localStorage.getItem(clave); } catch (e) {}
+    if (visto !== marca && !PFAV.esperando) { PFAV.esperando = true; pfMostrarAviso(titulo, texto, nivel, clave, marca, 0); }
+  }
+}
+function pfMostrarAviso(titulo, texto, nivel, clave, marca, intento) {
+  setTimeout(() => {                                                   // espera a que se cierre la baraja, un juego o el pago
+    const ocupado = pfq('bj-ov') || !pfq('jjuego').classList.contains('hide') || !pfq('paysheet').classList.contains('hide');
+    if (ocupado && intento < 25) { pfMostrarAviso(titulo, texto, nivel, clave, marca, intento + 1); return; }
+    PFAV.esperando = false; if (ocupado) return;
+    pfq('pfavi').textContent = nivel === 'venc' ? '⚠️' : '💳'; pfq('pfavt').textContent = titulo; pfq('pfavx').textContent = texto;
+    pfq('pfaviso').classList.remove('hide');
+    try { localStorage.setItem(clave, marca); } catch (e) {}
+    if (typeof habla === 'function') habla((nivel === 'venc' ? '⚠️ ' : '💳 ') + titulo + ', {cliente}. ' + texto);
+  }, intento ? 2000 : 2600);
 }

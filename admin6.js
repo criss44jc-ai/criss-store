@@ -127,8 +127,8 @@ async function loadGrupos() {
 }
 function renderGrupos() {
   $('gplist').innerHTML = grupos.length ? grupos.map((g, i) => `
-    <div class="line"><b>${esc(g.nombre)}</b>
-      <div style="display:flex;gap:6px"><button class="btn sm" data-gup="${g.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn sm" data-gdn="${g.id}" ${i === grupos.length - 1 ? 'disabled' : ''}>▼</button>
+    <div class="line"><div style="display:flex;gap:10px;align-items:center;min-width:0">${g.imagen_url ? `<img src="${esc(g.imagen_url)}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none">` : '<div style="width:44px;height:44px;border-radius:10px;background:#dde3ea;display:grid;place-items:center;flex:none">📷</div>'}<b>${esc(g.nombre)}</b></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><label class="btn sm" style="cursor:pointer;margin:0">📷 Foto<input type="file" data-gfoto="${g.id}" accept="image/*" hidden></label>${g.imagen_url ? `<button class="btn sm" data-gfq="${g.id}">Sin foto</button>` : ''}<button class="btn sm" data-gup="${g.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn sm" data-gdn="${g.id}" ${i === grupos.length - 1 ? 'disabled' : ''}>▼</button>
         <button class="btn sm" data-gren="${g.id}">Renombrar</button><button class="btn sm red" data-gqui="${g.id}">Quitar</button></div></div>`).join('')
     : '<div class="mu">Aún no tienes grupos. Crea el primero abajo.</div>';
 }

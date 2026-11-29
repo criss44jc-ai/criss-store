@@ -84,6 +84,10 @@ textarea{width:100%;padding:11px;border:1px solid var(--ln);border-radius:9px;ba
 .sidex{border:0;background:none;font-size:30px;line-height:1;cursor:pointer;color:var(--ink)}
 .sitem{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:12px;border:0;background:none;border-radius:10px;text-align:left;font:600 16px var(--tx);color:var(--ink);cursor:pointer}
 .sitem:hover{background:#eef2f7}
+.sitem>span{display:flex;align-items:center;gap:10px;min-width:0}
+.sfoto{width:38px;height:38px;border-radius:10px;background-size:cover;background-position:center;background-color:var(--ln);flex:none;border:1px solid var(--ln)}
+.sideportada{height:110px;margin:0 4px 10px;border-radius:14px;background-size:cover;background-position:center;background-color:var(--ln)}
+.secimg{width:34px;height:34px;border-radius:10px;object-fit:cover;align-self:center;border:1px solid var(--ln)}
 .sitem.on{background:var(--ink);color:#fff}
 .sitem small{background:var(--ln);color:var(--ink);border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
 .sdiv{height:1px;background:var(--ln);margin:8px 4px}
@@ -108,8 +112,8 @@ textarea{width:100%;padding:11px;border:1px solid var(--ln);border-radius:9px;ba
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:78px;height:78px;border-radius:50%;border:3px solid var(--ink);background:#f9d55b;object-fit:cover;flex:none}
 .slogan{font-weight:700;font-size:14px;margin-top:4px}
-#mascota{position:fixed;left:12px;top:60%;z-index:4;width:80px;height:80px}
-#mav{display:block;width:80px;height:80px;padding:0;border:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible;filter:drop-shadow(0 4px 8px rgba(18,38,58,.3))}
+#mascota{position:fixed;left:12px;top:60%;z-index:4;width:var(--mt,80px);height:var(--mt,80px)}
+#mav{display:block;width:var(--mt,80px);height:var(--mt,80px);padding:0;border:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible;filter:drop-shadow(0 4px 8px rgba(18,38,58,.3))}
 #mav img{width:100%;height:100%;object-fit:cover;display:block}
 #mav.wig{animation:wig .7s ease}
 #mbub{position:absolute;bottom:0;left:calc(100% + 10px);width:max-content;background:#fff;border:2px solid var(--ink);border-radius:16px 16px 16px 4px;padding:12px 30px 12px 12px;max-width:270px;box-shadow:0 6px 18px rgba(18,38,58,.25);animation:pop .3s ease;font-size:15px}
@@ -118,7 +122,7 @@ textarea{width:100%;padding:11px;border:1px solid var(--ln);border-radius:9px;ba
 #mbtn{margin-top:8px;width:100%;padding:9px 10px;font-size:15px}
 @keyframes pop{from{transform:scale(.6);opacity:0;transform-origin:left bottom}to{transform:none;opacity:1}}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) scale(1.08)}75%{transform:rotate(10deg) scale(1.08)}}
-#mascota.px,#mascota.px #mav{width:128px;height:128px}
+#mascota.px,#mascota.px #mav{width:var(--mt,128px);height:var(--mt,128px)}
 #mascota.der #mbub{left:auto;right:calc(100% + 10px);border-radius:16px 16px 4px 16px}
 #mascota.der #mbub::before{left:auto;right:-10px;border-right-color:transparent;border-left:8px solid var(--ink)}
 #mascota.arr #mbub{bottom:auto;top:0}
@@ -132,6 +136,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 <div id="sidebg" class="sidebg hide"></div>
 <aside id="side" class="side" aria-label="Secciones de la tienda">
   <div class="sidehd"><span>Secciones</span><button class="sidex" id="sideX" aria-label="Cerrar el menú">×</button></div>
+  <div id="sideportada" class="sideportada hide"></div>
   <nav id="sidenav"></nav>
 </aside>
 <header><div class="bar">
@@ -207,7 +212,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 
 <div id="paysheet" class="sheet hide"><div>
   <h2>Paga ahora 💸</h2>
-  <div class="mu">Hola <b id="pynom"></b>, tu pedido ya quedó registrado.</div>
+  <div class="mu">Hola <b id="pynom"></b> 👋 Elige cuánto quieres pagar y cómo.</div>
   <div style="margin:10px 0">Monto a pagar: <span class="total" id="pymonto"></span></div>
   <div id="pyopts"></div>
   <div class="mu">Si el método tiene un código QR, escanéalo o guárdalo (mantén presionada la imagen). Después de pagar, sube tu comprobante desde la app.</div>
@@ -300,7 +305,7 @@ async function loadClients() {
   $('cl').innerHTML = '<option value="">Elige tu nombre</option>' +
     clientes.map(c => `<option value="${c.id}">${c.id} · ${esc(c.nombre)}</option>`).join('');
   try { const s = localStorage.getItem('cliente'); if (s && clientes.some(c => c.id === s)) $('cl').value = s; } catch (e) {}
-  loadAccount(); cargarAvatar(); jgCargar();
+  loadAccount(); cargarAvatar(); jgCargar(); avisoPagoRevisar();
 }
 const nombreDe = id => (clientes.find(c => c.id === id) || {}).nombre || id;
 
@@ -318,7 +323,7 @@ async function loadAccount() {
     return `<div class="line"><div>${esc(r.producto)}<div class="mu ${late ? 'late' : ''}">${late ? 'Vencido · ' : ''}${txt}</div></div><strong>× ${r.cantidad}</strong></div>`;
   }).join('') : '<span class="mu">No tienes productos pendientes.</span>';
 }
-$('cl').onchange = () => { try { localStorage.setItem('cliente', $('cl').value); } catch (e) {} say('bm', ''); loadAccount(); cargarAvatar(); jgCargar(); tipCliente();
+$('cl').onchange = () => { try { localStorage.setItem('cliente', $('cl').value); } catch (e) {} say('bm', ''); loadAccount(); cargarAvatar(); jgCargar(); avisoPagoRevisar(); tipCliente();
   if (QR_PENDIENTE && $('cl').value) { const c = QR_PENDIENTE; QR_PENDIENTE = null; openSheet(c); } };
 
 /* ---------- Catálogo y promociones ---------- */
@@ -329,16 +334,24 @@ async function loadCatalog() {
   const { data, error } = await sb.rpc('catalogo', { p_sucursal: LOCAL });
   if (error) { if (navigator.onLine === false) window.__sinRedAlArrancar = true; say('bm', navigator.onLine === false ? '📡 Sin internet: no se puede cargar el catálogo. ¡Pero puedes practicar los juegos! 🎮' : 'No se pudo cargar el catálogo. Revisa config.js.', true); return; }
   cat = data || [];
+  await cargarFotosMenu();
   renderCatalogo();
 }
 // Secciones: los grupos que creó el administrador; si no hay ninguno, la categoría de cada producto
+let SEC_FOTOS = {};                                    // fotos que puso el administrador: "g:<grupo>", "c:<categoría>" y "portada"
+async function cargarFotosMenu() {
+  const { data, error } = await sb.rpc('secciones_fotos');
+  SEC_FOTOS = {}; if (!error && data) data.forEach(f => { SEC_FOTOS[f.clave] = f.imagen_url; });
+  const pt = $('sideportada'); pt.classList.toggle('hide', !SEC_FOTOS.portada);
+  pt.style.backgroundImage = SEC_FOTOS.portada ? `url("${SEC_FOTOS.portada}")` : '';
+}
 function secciones() {
   const conGrupos = cat.some(p => p.grupo), mapa = new Map();
   cat.forEach(p => {
     const k = conGrupos ? (p.grupo || '__otros') : (p.categoria || 'otro');
     const nombre = conGrupos ? (p.grupo || 'Otros') : (CAT_NOMBRE[p.categoria] || 'Otros');
     const orden = conGrupos ? (p.grupo ? (p.grupo_orden || 0) : 9999) : (CAT_ORDEN[p.categoria] !== undefined ? CAT_ORDEN[p.categoria] : 3);
-    if (!mapa.has(k)) mapa.set(k, { k, nombre, orden, items: [] });
+    if (!mapa.has(k)) mapa.set(k, { k, nombre, orden, items: [], foto: (conGrupos ? (p.grupo ? SEC_FOTOS['g:' + p.grupo] : null) : SEC_FOTOS['c:' + (p.categoria || 'otro')]) || null });
     mapa.get(k).items.push(p);
   });
   return [...mapa.values()].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre));
@@ -363,7 +376,7 @@ function renderCatalogo() {
   // catálogo: "Todos" muestra cada sección con su título; una sección muestra solo sus productos
   const ver = grupoSel ? secs.filter(x => x.k === grupoSel) : secs;
   $('cat').innerHTML = ver.length ? ver.map(x => `
-    ${secs.length > 1 ? `<h3 class="seccion" id="sec-${esc(x.k)}">${esc(x.nombre)} <small>${x.items.length} ${x.items.length === 1 ? 'producto' : 'productos'}</small></h3>` : ''}
+    ${secs.length > 1 ? `<h3 class="seccion" id="sec-${esc(x.k)}">${x.foto ? `<img class="secimg" src="${esc(x.foto)}" alt="">` : ''}${esc(x.nombre)} <small>${x.items.length} ${x.items.length === 1 ? 'producto' : 'productos'}</small></h3>` : ''}
     <div class="tiles">${x.items.map(tileHtml).join('')}</div>`).join('') : '<div class="mu">Todavía no hay productos.</div>';
   renderMenu(secs);
 }
@@ -380,7 +393,7 @@ function renderMenu(secs) {
     return '🛍️';
   };
   $('sidenav').innerHTML = item('', '🏠', 'Todos los productos', cat.length) +
-    secs.map(x => item(x.k, icono(x.k, x.nombre), x.nombre, x.items.length)).join('') +
+    secs.map(x => item(x.k, x.foto ? `<span class="sfoto" style="background-image:url(&quot;${esc(x.foto)}&quot;)"></span>` : icono(x.k, x.nombre), x.nombre, x.items.length)).join('') +
     '<div class="sdiv"></div>' +
     (!$('promos').classList.contains('hide') ? '<button class="sitem" data-go="promos"><span>🎁 Promociones</span></button>' : '') +
     '<button class="sitem" data-go="perfil"><span>👤 Mi perfil y mis pedidos</span></button>' +
@@ -394,6 +407,19 @@ function renderMenu(secs) {
 const abrirMenu = () => { $('side').classList.add('on'); $('sidebg').classList.remove('hide'); };
 const cerrarMenu = () => { $('side').classList.remove('on'); $('sidebg').classList.add('hide'); };
 $('burger').onclick = abrirMenu; $('sideX').onclick = cerrarMenu; $('sidebg').onclick = cerrarMenu;
+(function () {                                           // las dos formas: el botón ☰ o deslizar el dedo
+  let ini = null;
+  const protegido = el => !!(el && el.closest && el.closest('.chips, #promos, .jg-ov, .bj-ov, .jg-sheet, .pf-sheet, .sheet, .in-ov, input, select, textarea, #mascota, #side, [data-noswipe]'));
+  document.addEventListener('touchstart', e => { ini = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), el: e.target } : null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ini) return;
+    const t = e.changedTouches[0], dx = t.clientX - ini.x, dy = t.clientY - ini.y, rapido = Date.now() - ini.t < 800, el = ini.el; ini = null;
+    if (window.innerWidth >= 900 || !rapido || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const abierto = $('side').classList.contains('on');
+    if (!abierto && dx > 70 && !protegido(el)) abrirMenu();
+    else if (abierto && dx < -60) cerrarMenu();
+  }, { passive: true });
+})();
 $('sidenav').onclick = e => {
   const sec = e.target.closest('[data-sec]'), go = e.target.closest('[data-go]');
   if (sec) { grupoSel = sec.dataset.sec; renderCatalogo(); cerrarMenu(); $('cat').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -641,6 +667,7 @@ function montarMascota(modo) {
   if (mo) mo.montar(m, 'asoma');
   else m.innerHTML = '<img src="mascota.png" alt="" style="width:100%;height:100%;border-radius:50%;border:3px solid var(--ink);background:#f9d55b;object-fit:cover">';
   programarReposo();
+  aplicarTamanoMascota();
   aplicarPosMascota();
 }
 async function loadModoMascota() {
@@ -768,6 +795,17 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function mascPosGuardada() {
   try { const j = JSON.parse(localStorage.getItem('mascotaPos') || 'null'); return j && isFinite(j.x) && isFinite(j.y) ? j : null; } catch (e) { return null; }
 }
+const MASC_FACTOR = { grande: 1, mediana: 0.75, pequena: 0.55, minima: 0.4 };
+let MASC_TAM_ADMIN = 'grande';
+function tamanoMascota() {                                // el del administrador, o el que eligió el cliente en su teléfono
+  let t = MASC_TAM_ADMIN;
+  if (MASC_PUEDE) { try { const u = localStorage.getItem('mascota_tam'); if (u && MASC_FACTOR[u]) t = u; } catch (e) {} }
+  return MASC_FACTOR[t] ? t : 'grande';
+}
+function aplicarTamanoMascota() {
+  const m = $('mascota'), base = m.classList.contains('px') ? 128 : 80;
+  m.style.setProperty('--mt', Math.round(base * MASC_FACTOR[tamanoMascota()]) + 'px');
+}
 function aplicarPosMascota(px) {
   const m = $('mascota'), w = m.offsetWidth || 80, h = m.offsetHeight || 80, vw = window.innerWidth, vh = window.innerHeight - ($('sab').offsetHeight || 0);
   let left, top;
@@ -820,9 +858,12 @@ async function loadConfigTienda() {
   MASC_PUEDE = (c.mascota_mover || 'si') !== 'no';
   const pos = typeof c.mascota_pos === 'string' ? c.mascota_pos.split(',').map(Number) : null;
   MASC_DEF = pos && pos.length === 2 && pos.every(isFinite) ? { x: clampN(pos[0], 0, 1), y: clampN(pos[1], 0, 1) } : null;
+  MASC_TAM_ADMIN = MASC_FACTOR[c.mascota_tamano] ? c.mascota_tamano : 'grande';
+  PFAV.activo = (c.aviso_pago_activo || 'si') !== 'no'; PFAV.dias = Math.max(1, Math.min(14, parseInt(c.aviso_pago_dias, 10) || 3));
   $('mav').style.cursor = MASC_PUEDE ? 'grab' : 'pointer';
-  aplicarPosMascota();
+  aplicarTamanoMascota(); aplicarPosMascota();
   if (cat.length) renderMenu(secciones());
+  avisoPagoRevisar();
 }
 
 /* ---------- Avatar del cliente ---------- */
@@ -929,6 +970,9 @@ try { const c = JSON.parse(localStorage.getItem('marca_' + (LOCAL || 0))); if (c
   jgCargar();
   mostrarPopup();
   sucCargar();
+  setTimeout(() => {
+    try { if ('ontouchstart' in window && window.innerWidth < 900 && !localStorage.getItem('hint_menu')) { instAviso('👉 Desliza el dedo hacia la derecha para abrir el menú'); localStorage.setItem('hint_menu', '1'); } } catch (e) {}
+  }, 7000);
   const c = codeOf(new URLSearchParams(location.search).get('p') || '');
   if (c) openSheet(c);
   saludo();

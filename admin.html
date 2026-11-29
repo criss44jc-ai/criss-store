@@ -180,6 +180,14 @@ input[type=color]{height:44px;padding:4px}
 <!-- ============ COBROS ============ -->
 <section class="pane hide" id="t-cob">
   <div class="card">
+    <h2>⏰ Recordatorios de pago</h2>
+    <div class="mu">Clientes con pagos vencidos, que vencen hoy o que vencen pronto. Toca <b>WhatsApp</b> para mandarles el aviso ya escrito.</div>
+    <label>Avisar a los que vencen en los próximos</label>
+    <select id="rem-dias"><option value="1">1 día</option><option value="2">2 días</option><option value="3" selected>3 días</option><option value="5">5 días</option><option value="7">7 días</option></select>
+    <div id="rem-lista" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
     <h2>Comprobantes por verificar</h2>
     <div class="mu">Capturas de pago que enviaron tus clientes. Verifica en tu banco o Yappy antes de registrar el pago.</div>
     <div id="comp" style="margin-top:6px"></div>
@@ -275,6 +283,14 @@ input[type=color]{height:44px;padding:4px}
     <label>Nuevo grupo</label><input id="gpn" maxlength="30" placeholder="Ej: Sodas">
     <button class="btn go" id="gpadd">Agregar grupo</button>
     <div class="msg" id="gpmsg"></div>
+    <div class="mu" style="margin-top:6px">📷 Cada grupo puede llevar una <b>foto</b> que se ve en el menú de la tienda.</div>
+  </div>
+
+  <div class="card">
+    <h2>Fotos del menú de la tienda 📷</h2>
+    <div class="mu">Pon una foto en cada sección del menú lateral. Si usas <b>grupos</b>, la foto se pone en cada grupo (arriba). Si no, aquí por categoría. La <b>portada</b> es una imagen ancha que aparece arriba del menú.</div>
+    <div id="fm-list" style="margin-top:6px"></div>
+    <div class="msg" id="fm-msg"></div>
   </div>
 
   <div class="card">
@@ -596,7 +612,9 @@ input[type=color]{height:44px;padding:4px}
       <div style="position:absolute;left:10px;right:10px;top:162px;height:46px;background:#fff;border:1px solid var(--ln);border-radius:8px"></div>
       <div id="mposav" style="position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:#ffd23f;overflow:hidden;cursor:grab;touch-action:none;box-shadow:0 3px 8px rgba(0,0,0,.3)"><img src="mascota.png" alt="" style="width:100%;height:100%;object-fit:cover;pointer-events:none"></div>
     </div>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mpm" checked> Los clientes pueden mover la mascota</label>
+    <label style="margin-top:8px">Tamaño de la mascota</label>
+    <select id="mpt"><option value="grande">Grande (normal)</option><option value="mediana">Mediana</option><option value="pequena">Pequeña</option><option value="minima">Muy pequeña</option></select>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mpm" checked> Los clientes pueden mover la mascota y cambiar su tamaño</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn go" id="mpsv">Guardar posición</button>
       <button class="btn sm" id="mprs" style="margin-top:12px">Volver abajo a la izquierda</button>
@@ -648,6 +666,16 @@ input[type=color]{height:44px;padding:4px}
     <button class="btn go" id="fadd">Agregar frase</button>
     <div class="msg" id="fmsg"></div>
     <div id="flist"></div>
+  </div>
+
+  <div class="card">
+    <h2>Avisos de pago en la app 🔔</h2>
+    <div class="mu">Cuando el cliente abre la tienda ve un aviso si su pago se acerca, si le toca pagar hoy (sale una ventana una vez al día) o si ya está vencido. También funciona sin internet con lo último que guardó.</div>
+    <label class="opt" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="av-act" checked style="width:auto"> Mostrar avisos de pago a los clientes</label>
+    <label>Avisar cuando falten (días)</label>
+    <select id="av-dias"><option value="1">1 día</option><option value="2">2 días</option><option value="3" selected>3 días</option><option value="5">5 días</option><option value="7">7 días</option></select>
+    <button class="btn go" id="av-sv" style="width:100%">Guardar avisos</button>
+    <div class="msg" id="av-msg"></div>
   </div>
 
   <div class="card">
@@ -858,5 +886,6 @@ input[type=color]{height:44px;padding:4px}
 <script src="admin10.js"></script>
 <script src="admin11.js"></script>
 <script src="admin12.js"></script>
+<script src="admin13.js"></script>
 </body>
 </html>

@@ -7,14 +7,14 @@ Sigue los pasos en este orden. Si algo ya lo hiciste antes, salta ese paso.
 | Archivo | Para qué sirve |
 |---|---|
 | `index.html` | La tienda que ven tus clientes |
-| `admin.html`, `admin.js`, `admin2.js`, `admin3.js`, `admin4.js`, `admin5.js`, `admin6.js`, `admin7.js`, `admin8.js`, `admin9.js`, `admin10.js`, `admin11.js`, `admin12.js`, `baraja.js`, `juegos.js`, `perfil.js` | Tu panel de administrador (se abre en `/admin.html`) |
+| `admin.html`, `admin.js`, `admin2.js`, `admin3.js`, `admin4.js`, `admin5.js`, `admin6.js`, `admin7.js`, `admin8.js`, `admin9.js`, `admin10.js`, `admin11.js`, `admin12.js`, `admin13.js`, `baraja.js`, `juegos.js`, `perfil.js` | Tu panel de administrador (se abre en `/admin.html`) |
 | `mascota.png` | La imagen de la portada, el ícono de la pestaña y el respaldo de la mascota |
 | `mascota.js` | **La mascota animada** (cuatro estados). La tienda la necesita para moverse |
 | `mascota-pixel.js` y `mascota-pixel-alegre.gif`, `-canta.gif`, `-asoma.gif`, `-reposo.gif` | **La mascota pixelada animada**, de 64 × 64 píxeles y mostrada a 128 px (la tienda necesita los 5 archivos) |
 | `mascota.svg` | La mascota interactiva como imagen animada suelta (opcional) |
 | `mascota-demo.html` | Página para ver y probar sus movimientos (opcional) |
 | `config.js` | La conexión con Supabase (**ya lo tienes en GitHub con tus datos; no lo reemplaces**) |
-| `supabase.sql` a `supabase_v22.sql` | La base de datos, en 22 partes |
+| `supabase.sql` a `supabase_v23.sql` | La base de datos, en 23 partes |
 | `verificar_supabase.sql` | Te dice cuáles de esas partes ya ejecutaste |
 | `README.md`, `GUIA-INSTALACION.md` | Documentación |
 
@@ -22,12 +22,12 @@ Sigue los pasos en este orden. Si algo ya lo hiciste antes, salta ese paso.
 
 1. Entra a **supabase.com** y abre tu proyecto.
 2. Abre **SQL Editor** (icono `>_`) y pulsa **New query**.
-3. Pega el contenido de `verificar_supabase.sql` y pulsa **Run**. Verás una fila con veintidós columnas: `true` significa que esa parte ya está instalada y `false` que falta.
-4. Ejecuta **solo los archivos que dicen `false`**, en este orden: `supabase.sql`, `supabase_v2.sql`, `supabase_v3.sql`, `supabase_v4.sql`, `supabase_v5.sql`, `supabase_v6.sql`, `supabase_v7.sql`, `supabase_v8.sql`, `supabase_v9.sql`, `supabase_v10.sql`, `supabase_v11.sql`, `supabase_v12.sql`, `supabase_v13.sql`, `supabase_v14.sql`, `supabase_v15.sql`, `supabase_v16.sql`, `supabase_v17.sql`, `supabase_v18.sql`, `supabase_v19.sql`, `supabase_v20.sql`, `supabase_v21.sql`, `supabase_v22.sql`.
+3. Pega el contenido de `verificar_supabase.sql` y pulsa **Run**. Verás una fila con veintitrés columnas: `true` significa que esa parte ya está instalada y `false` que falta.
+4. Ejecuta **solo los archivos que dicen `false`**, en este orden: `supabase.sql`, `supabase_v2.sql`, `supabase_v3.sql`, `supabase_v4.sql`, `supabase_v5.sql`, `supabase_v6.sql`, `supabase_v7.sql`, `supabase_v8.sql`, `supabase_v9.sql`, `supabase_v10.sql`, `supabase_v11.sql`, `supabase_v12.sql`, `supabase_v13.sql`, `supabase_v14.sql`, `supabase_v15.sql`, `supabase_v16.sql`, `supabase_v17.sql`, `supabase_v18.sql`, `supabase_v19.sql`, `supabase_v20.sql`, `supabase_v21.sql`, `supabase_v22.sql`, `supabase_v23.sql`.
    - Para cada uno: **New query**, pega todo el contenido y pulsa **Run**. Debe decir **Success**.
    - Si sale un aviso de "destructive operations", pulsa **Run this query**.
    - **No repitas** un archivo que ya ejecutaste: daría errores de "already exists".
-5. Vuelve a ejecutar `verificar_supabase.sql`: las veintidós columnas deben decir `true`.
+5. Vuelve a ejecutar `verificar_supabase.sql`: las veintitrés columnas deben decir `true`.
 
 ## Paso 2 · Supabase: tu usuario administrador
 
@@ -42,7 +42,7 @@ Sigue los pasos en este orden. Si algo ya lo hiciste antes, salta ese paso.
 3. Arrastra **todos los archivos menos `config.js`** (los archivos, no la carpeta).
 4. Pulsa **Commit changes**.
 
-Los archivos que ya existen se reemplazan solos. Revisa que en la raíz estén `index.html`, `admin.html`, `admin.js`, `admin2.js`, `admin3.js`, `admin4.js`, `admin5.js`, `admin6.js`, `admin7.js`, `admin8.js`, `admin9.js`, `admin10.js`, `admin11.js`, `admin12.js`, `baraja.js`, `juegos.js`, `perfil.js`, `mascota.png`, `mascota.js`, `mascota-pixel.js` y los cuatro `mascota-pixel-*.gif`, y que no queden archivos con nombres raros como `index (1).html`.
+Los archivos que ya existen se reemplazan solos. Revisa que en la raíz estén `index.html`, `admin.html`, `admin.js`, `admin2.js`, `admin3.js`, `admin4.js`, `admin5.js`, `admin6.js`, `admin7.js`, `admin8.js`, `admin9.js`, `admin10.js`, `admin11.js`, `admin12.js`, `admin13.js`, `baraja.js`, `juegos.js`, `perfil.js`, `mascota.png`, `mascota.js`, `mascota-pixel.js` y los cuatro `mascota-pixel-*.gif`, y que no queden archivos con nombres raros como `index (1).html`.
 
 ## Paso 4 · Vercel: publicar
 
@@ -89,13 +89,41 @@ En `/admin.html` → **Locales**:
 - **Ventas por local:** en Locales, una tabla con los pedidos, unidades, ventas, ganancia y lo que falta por cobrar de cada local (hoy, este mes o todo el tiempo). El informe del día también las separa por local.
 - Si anulas un pedido, la mercancía vuelve al local de donde salió.
 
+## Avisos de pago
+
+El cliente **no ve sus compras pasadas, solo lo que todavía debe**. Y la app le avisa:
+- **Pago cerca:** un recuadro amarillo arriba de la tienda: "Tu pago de $X vence en 2 días (15/12)".
+- **Llegó el día:** un recuadro naranja y, **una vez al día**, una ventana "Hoy toca pagar" con el botón **Pagar ahora** (y la mascota también lo dice).
+- **Vencido:** un recuadro rojo y la misma ventana diaria.
+
+En `/admin.html` → **Más → Avisos de pago en la app 🔔** decides si se muestran y con cuántos días de anticipación (1, 2, 3, 5 o 7). Los avisos funcionan también sin internet, con lo último que el cliente guardó.
+
+**⏰ Recordatorios de pago (en Cobros):** lista de los clientes con pagos **vencidos**, que **vencen hoy** o que **vencen pronto**, con el monto de cada uno y un botón **💬 WhatsApp** que abre el chat con el mensaje ya escrito (usa el teléfono del perfil del cliente; los números de 8 dígitos reciben el código 507 de Panamá). También hay **Copiar** para pegar el mensaje donde quieras.
+
+> **Importante:** los avisos aparecen **cuando el cliente abre la app**. Una notificación que llegue al teléfono con la app cerrada (como las de WhatsApp) necesita un servidor que las envíe cada día; no está incluida. Para avisar a los clientes sin que abran la app, usa los recordatorios por WhatsApp.
+
+## Tamaño de la mascota
+
+En **Más → Mascota de la tienda → Tamaño de la mascota** eliges **Grande, Mediana, Pequeña o Muy pequeña** (se ve el cambio en la pantalla de ejemplo; guarda con **Guardar posición**). Si dejas marcada la casilla **Los clientes pueden mover la mascota y cambiar su tamaño**, cada cliente también puede elegir el suyo en **Mi perfil → Tamaño de la mascota**; si la quitas, todos ven el tamaño que elegiste tú.
+
+## Fotos en el menú
+
+El menú lateral de la tienda puede llevar fotos:
+- **Foto de cada grupo:** en **Inventario → Grupos de productos**, el botón **📷 Foto** de cada grupo.
+- **Foto de cada categoría** (cuando no usas grupos) y **portada del menú** (imagen ancha arriba del menú): **Inventario → Fotos del menú de la tienda 📷**.
+
+La foto sale en el menú y junto al título de esa sección en el catálogo. Las secciones sin foto siguen con su ícono.
+
+## Abrir el menú deslizando el dedo
+
+En el celular el menú se abre de **las dos formas**: con el botón **☰**, o **deslizando el dedo hacia la derecha** en cualquier parte de la pantalla (no hace falta subir hasta el botón). Para cerrarlo, desliza hacia la izquierda o toca la **×**. Los deslizamientos sobre la mascota, las promociones, los juegos y las ventanas no abren el menú, para que no se mezclen. La primera vez la tienda avisa de este truco.
+
 ## Perfil del cliente: foto, pedidos por pagar y cómo pagar
 
 En la tienda, el cliente que elige su nombre ve el botón **Mi perfil** (también en ☰ → 👤 Mi perfil y mis pedidos, y bajo "Mi cuenta pendiente"). Ahí puede:
 - **Subir su foto** (opcional) o quitarla, y elegir un **avatar**. La foto se recorta cuadrada y se achica sola. Tú la ves en el panel junto a su nombre; si no te gusta una foto, en el perfil del cliente tienes **Quitar la foto que subió el cliente**.
-- Ver sus **pedidos por pagar**: cuánto debe en total, cuánto **toca pagar hoy** y cuánto está **vencido**, y cada pedido con su producto, factura, monto y fecha (“Vencido hace 5 días”, “Toca pagar hoy”, “Pagar el 15/12”).
+- Ver **solo sus pedidos por pagar** (lo ya pagado no se muestra): cuánto debe en total, cuánto **toca pagar hoy** y cuánto está **vencido**, y cada pedido con su producto, factura, monto y fecha (“Vencido hace 5 días”, “Toca pagar hoy”, “Pagar el 15/12”).
 - Ver **cómo pagar** (todos los métodos que tú definas) y tocar **Pagar ahora**.
-- Ver sus últimos 15 pedidos ya pagados.
 
 ## Métodos de pago
 

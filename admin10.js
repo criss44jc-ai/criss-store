@@ -4,8 +4,11 @@ const FALTA20 = '<div class="mu">Falta ejecutar supabase_v20.sql en Supabase.</d
 /* ================= DÓNDE APARECE LA MASCOTA ================= */
 // posición = centro de la mascota como fracción de la pantalla (igual que en la tienda)
 let posMasc = { x: 0.13, y: 0.93 };
+const FACTOR_TAM = { grande: 1, mediana: 0.75, pequena: 0.55, minima: 0.4 };
 function colocarMascotaEjemplo() {
-  const box = $('mpos'), av = $('mposav'), w = box.clientWidth, h = box.clientHeight, a = av.offsetWidth || 40;
+  const box = $('mpos'), av = $('mposav'), w = box.clientWidth, h = box.clientHeight, f = FACTOR_TAM[$('mpt').value] || 1;
+  av.style.width = av.style.height = Math.round(40 * f) + 'px';
+  const a = av.offsetWidth || 40;
   const left = Math.max(2, Math.min(w - a - 2, posMasc.x * w - a / 2)), top = Math.max(2, Math.min(h - a - 2, posMasc.y * h - a / 2));
   av.style.left = left + 'px'; av.style.top = top + 'px';
 }
@@ -13,6 +16,7 @@ function cargarPosMascota() {
   const p = typeof ajustes.mascota_pos === 'string' ? ajustes.mascota_pos.split(',').map(Number) : null;
   posMasc = p && p.length === 2 && p.every(isFinite) ? { x: Math.max(0, Math.min(1, p[0])), y: Math.max(0, Math.min(1, p[1])) } : { x: 0.13, y: 0.93 };
   $('mpm').checked = ajustes.mascota_mover !== 'no';
+  $('mpt').value = FACTOR_TAM[ajustes.mascota_tamano] ? ajustes.mascota_tamano : 'grande';
   colocarMascotaEjemplo();
 }
 (function () {
@@ -36,13 +40,15 @@ $('mpsv').onclick = async () => {
   $('mpsv').disabled = true; say('mpmsg', 'Guardando…');
   const { error } = await sb.from('ajustes').upsert([
     { clave: 'mascota_pos', valor: posMasc.x.toFixed(3) + ',' + posMasc.y.toFixed(3) },
-    { clave: 'mascota_mover', valor: $('mpm').checked ? 'si' : 'no' }
+    { clave: 'mascota_mover', valor: $('mpm').checked ? 'si' : 'no' },
+    { clave: 'mascota_tamano', valor: $('mpt').value }
   ]);
   $('mpsv').disabled = false;
   if (error) { say('mpmsg', error.message, true); return; }
-  ajustes.mascota_pos = posMasc.x.toFixed(3) + ',' + posMasc.y.toFixed(3); ajustes.mascota_mover = $('mpm').checked ? 'si' : 'no';
+  ajustes.mascota_pos = posMasc.x.toFixed(3) + ',' + posMasc.y.toFixed(3); ajustes.mascota_mover = $('mpm').checked ? 'si' : 'no'; ajustes.mascota_tamano = $('mpt').value;
   say('mpmsg', 'Listo. Así aparecerá la mascota al abrir la tienda' + ($('mpm').checked ? ', y cada cliente podrá moverla.' : ' (los clientes no podrán moverla).'));
 };
+$('mpt').onchange = colocarMascotaEjemplo;
 $('mprs').onclick = async () => {
   posMasc = { x: 0.13, y: 0.93 }; colocarMascotaEjemplo();
   const { error } = await sb.from('ajustes').upsert({ clave: 'mascota_pos', valor: '' });
