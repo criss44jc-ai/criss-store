@@ -35,7 +35,7 @@ function jgEstilos() {
   .jq-st{display:flex;gap:6px;margin-top:6px}
   .jq-st button{font-size:30px;background:none;border:0;cursor:pointer;color:#f08c00;padding:0 2px}
   .jq textarea{width:100%;margin-top:6px}
-  #jgbanner{display:block;width:100%;text-align:left;border:2px solid var(--ink,#12263a);border-radius:14px;background:linear-gradient(90deg,#ffd23f,#ffe98a);padding:12px 14px;margin:12px 0;font-size:16px;cursor:pointer}
+  #jgbanner{display:block;width:100%;text-align:left;border:2px solid var(--ink,#12263a);border-radius:14px;background:linear-gradient(90deg,#ffd23f,#ffe98a);padding:8px 12px;font-size:15px;line-height:1.3;margin:10px 0;font-size:16px;cursor:pointer}
   .jg-ov{position:fixed;inset:0;z-index:8;background:linear-gradient(180deg,#1b3a57,#12263a);color:#fff;display:flex;flex-direction:column;align-items:center;padding:14px 12px;overflow:auto}
   .jg-top{display:flex;width:100%;max-width:420px;align-items:center;justify-content:space-between;gap:10px}
   .jg-top b{font-size:19px}
@@ -97,7 +97,7 @@ function jgMontar() {
   </div></div>`;
   while (d.firstChild) document.body.appendChild(d.firstChild);
   const banner = document.createElement('button'); banner.id = 'jgbanner'; banner.className = 'hide';
-  banner.innerHTML = '🎮 <b>¡Hay juegos y premios para ti!</b><div class="mu">Toca para participar</div>';
+  banner.innerHTML = '🎮 <b>¡Hay juegos y premios!</b> <span class="mu">· Toca para jugar</span>';
   const ref = jgq('promos') || jgq('cat'); if (ref && ref.parentNode) ref.parentNode.insertBefore(banner, ref.nextSibling);
   banner.onclick = jgAbrirPanel;
   document.body.addEventListener('click', e => {
@@ -131,7 +131,7 @@ async function jgCargar() {
   const ban = jgq('jgbanner');
   if (ban) {
     ban.classList.toggle('hide', !(JG.sinRed || jgPendientes() > 0));
-    ban.innerHTML = JG.sinRed ? '📡 <b>Sin internet: ¡practica los juegos!</b><div class="mu">Toca para jugar sin conexión</div>' : '🎮 <b>¡Hay juegos y premios para ti!</b><div class="mu">Toca para participar</div>';
+    ban.innerHTML = JG.sinRed ? '📡 <b>Sin internet</b> <span class="mu">· ¡Practica los juegos!</span>' : '🎮 <b>¡Hay juegos y premios!</b> <span class="mu">· Toca para jugar</span>';
   }
   try { renderMenu(secciones()); } catch (e) {}
   if (!jgq('jpanel').classList.contains('hide')) jgPintarPanel();

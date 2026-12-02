@@ -41,17 +41,20 @@ select{width:100%;padding:11px;border:1px solid var(--ln);border-radius:9px;back
 .tile:active{transform:scale(.98)}
 .tile:disabled{opacity:.5;cursor:not-allowed}
 .tile img,.ph{width:100%;aspect-ratio:1;object-fit:cover;background:#e9edf2;display:grid;place-items:center;font-size:40px}
-.tile .nm{padding:8px 10px 0;font-weight:700}
-.tile .sub{padding:0 10px 10px;font-size:13px;color:var(--mu)}
-.tag{position:absolute;top:8px;left:8px;background:var(--bad);color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.tph{position:relative;display:block}
+.tile .nm{padding:7px 9px 0;font-size:13.5px;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .nm:last-child{padding-bottom:9px}
+.tile .sub{padding:1px 9px 8px;font-size:11.5px;line-height:1.2;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{position:absolute;z-index:2;top:8px;left:8px;background:var(--bad);color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
 .line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln)}
 .line:last-child{border:0}
 .late{color:var(--bad);font-weight:700}
-.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-bottom:10px}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-bottom:10px;align-items:flex-start}
 .promo{flex:0 0 min(300px,82%);scroll-snap-align:start;background:var(--card);border:1px solid var(--ln);border-radius:12px;overflow:hidden;text-align:left;padding:0;font:inherit;color:inherit;cursor:pointer}
-.promo img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
-.promo .t{display:block;padding:10px 12px 2px;font:700 17px var(--hd)}
-.promo .d{display:block;padding:0 12px 12px;font-size:14px;color:var(--mu)}
+.promo img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.promo .t{display:-webkit-box;padding:8px 10px 2px;font:700 15px/1.25 var(--hd);-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.promo .t:last-child{padding-bottom:9px}
+.promo .d{display:-webkit-box;padding:0 10px 9px;font-size:12.5px;line-height:1.3;color:var(--mu);-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sheet{position:fixed;inset:0;background:rgba(18,38,58,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet>div{background:#fff;width:100%;max-width:480px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px)}
 .sheet img{width:100%;max-height:200px;object-fit:cover;border-radius:10px}
@@ -66,12 +69,12 @@ input[type=text],input[type=file]{width:100%;padding:11px;border:1px solid var(-
 .total{font:800 26px var(--hd);color:var(--ok)}
 #pyqr{display:block;width:100%;max-width:260px;margin:10px auto;border-radius:12px;border:1px solid var(--ln)}
 #pytx{white-space:pre-line;background:#f4f6f9;border-radius:10px;padding:10px 12px;margin:8px 0}
-.tile .pr{padding:0 10px 10px;font:800 17px var(--hd);color:var(--ok)}
+.tile .pr{position:absolute;right:8px;bottom:8px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 1px 5px rgba(0,0,0,.28);font:800 15px var(--hd);color:var(--ok)}
 header,.adm{color:var(--hdtx,var(--ink))}
 .logo.libre{border-radius:16px;background:#fff;object-fit:contain;border-color:rgba(0,0,0,.18)}
 #portada img{width:100%;max-height:200px;object-fit:cover;display:block}
 .strip{position:relative}
-.promo video,.promo iframe{width:100%;aspect-ratio:16/10;display:block;border:0;background:#000;object-fit:cover}
+.promo video,.promo iframe{width:100%;aspect-ratio:4/3;display:block;border:0;background:#000;object-fit:cover}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
 .chip{flex:none;padding:8px 14px;border:1px solid var(--ln);background:#fff;border-radius:99px;font:700 14px var(--tx);cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -359,10 +362,9 @@ function secciones() {
 const tileHtml = p => `
     <button class="tile" data-c="${esc(p.codigo)}" ${p.disponible ? '' : 'disabled'}>
       ${p.disponible ? '' : '<span class="tag">Agotado</span>'}
-      ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy">` : '<div class="ph">🛍️</div>'}
+      <span class="tph">${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy">` : '<span class="ph">🛍️</span>'}${p.precio != null ? `<span class="pr">${money(p.precio)}</span>` : ''}</span>
       <span class="nm">${esc(p.nombre)}</span>
-      <span class="sub">${esc([p.marca, p.especificacion].filter(Boolean).join(' · '))}</span>
-      ${p.precio != null ? `<span class="pr">${money(p.precio)}</span>` : ''}
+      ${[p.marca, p.especificacion].filter(Boolean).length ? `<span class="sub">${esc([p.marca, p.especificacion].filter(Boolean).join(' · '))}</span>` : ''}
     </button>`;
 function renderCatalogo() {
   const secs = secciones();
