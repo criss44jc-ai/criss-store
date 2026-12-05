@@ -1,0 +1,133 @@
+/* CRISS’ STORE · Administrador (parte 14): combos con precio especial e inventario con códigos QR */
+const FALTA24 = '<div class="mu">Falta ejecutar supabase_v24.sql en Supabase.</div>';
+
+/* ================= COMBOS ================= */
+let combosAd = [], itemsComboAd = [];
+async function loadCombos() {
+  const [c, it] = await Promise.all([sb.from('combos').select('*').order('id', { ascending: false }), sb.from('combo_items').select('*')]);
+  if (c.error) { $('cb-list').innerHTML = FALTA24; return; }
+  combosAd = c.data || []; itemsComboAd = it.data || [];
+  llenarSelectorCombos(); renderCombosAd();
+}
+function llenarSelectorCombos() {
+  const locs = typeof locales !== 'undefined' ? locales : [], v = $('cb-loc').value;
+  $('cb-loc').innerHTML = '<option value="">Todos los locales</option>' + locs.map(l => `<option value="${l.id}">${esc(l.nombre)}</option>`).join(''); if (v) $('cb-loc').value = v;
+  const marcado = {};                                                       // se conserva lo que ya se marcó al buscar
+  document.querySelectorAll('#cb-prods [data-cbp]').forEach(c => { if (c.checked) marcado[c.dataset.cbp] = $('cb-prods').querySelector(`[data-cbq="${c.dataset.cbp}"]`).value; });
+  const q = ($('cb-bus').value || '').toLowerCase();
+  $('cb-prods').innerHTML = prods.filter(p => p.activo !== false && (!q || marcado[p.id] || (p.nombre + ' ' + (p.marca || '')).toLowerCase().includes(q))).map(p =>
+    `<label class="line" style="gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-cbp="${p.id}" ${marcado[p.id] ? 'checked' : ''} style="width:22px;height:22px;flex:none">
+      <span style="flex:1;min-width:0">${esc(p.nombre)}<span class="mu"> · ${esc(p.marca || '')} · ${money(p.precio)}</span></span>
+      <input type="number" data-cbq="${p.id}" min="1" max="50" value="${marcado[p.id] || 1}" style="width:64px" aria-label="Cantidad de ${esc(p.nombre)}"></label>`).join('') || '<div class="mu">No hay productos.</div>';
+  resumenCombo();
+}
+function seleccionCombo() {
+  return [...document.querySelectorAll('#cb-prods [data-cbp]:checked')].map(c => ({
+    p: prods.find(x => x.id == c.dataset.cbp), q: Math.max(1, Math.min(50, parseInt($('cb-prods').querySelector(`[data-cbq="${c.dataset.cbp}"]`).value, 10) || 1))
+  })).filter(x => x.p);
+}
+const normalCombo = sel => sel.reduce((s, x) => s + Number(x.p.precio || 0) * x.q, 0);
+function resumenCombo() {
+  const sel = seleccionCombo();
+  if (!sel.length) { $('cb-resumen').textContent = 'Elige los productos del combo y cuántos lleva de cada uno.'; return; }
+  const normal = normalCombo(sel), precio = parseFloat($('cb-precio').value);
+  let t = `${sel.map(x => `${x.q} × ${esc(x.p.nombre)}`).join(' + ')}<br>Comprados sueltos cuestan <b>${money(normal)}</b>`;
+  if (precio >= 0) { const ah = normal - precio; t += ` · Combo a <b>${money(precio)}</b> · ${ah > 0.004 ? `el cliente ahorra <b style="color:#2b8a3e">${money(ah)}</b> (${Math.round(ah / normal * 100)}%)` : ah < -0.004 ? '<b class="low">¡Sale más caro que comprarlos sueltos!</b>' : 'sin descuento'}`; }
+  else t += ` · Con 10% menos: <b>${money(Math.round(normal * 90) / 100)}</b>`;
+  $('cb-resumen').innerHTML = t;
+}
+$('cb-prods').addEventListener('input', resumenCombo); $('cb-prods').addEventListener('change', resumenCombo);
+$('cb-precio').oninput = resumenCombo; $('cb-bus').oninput = llenarSelectorCombos;
+$('cb-sug').onclick = () => { const sel = seleccionCombo(); if (!sel.length) { say('cb-msg', 'Primero elige los productos.', true); return; } $('cb-precio').value = (Math.round(normalCombo(sel) * 90) / 100).toFixed(2); say('cb-msg', ''); resumenCombo(); };
+
+$('cb-add').onclick = async () => {
+  const nombre = $('cb-nom').value.trim(), sel = seleccionCombo(), precio = parseFloat($('cb-precio').value);
+  if (!nombre) { say('cb-msg', 'Escribe el nombre del combo.', true); return; }
+  if (!sel.length || sel.reduce((s, x) => s + x.q, 0) < 2) { say('cb-msg', 'Un combo necesita al menos 2 productos (o 2 unidades del mismo).', true); return; }
+  if (!(precio >= 0)) { say('cb-msg', 'Escribe el precio del combo.', true); return; }
+  if ($('cb-ini').value && $('cb-fin').value && $('cb-ini').value > $('cb-fin').value) { say('cb-msg', 'La fecha final es anterior a la inicial.', true); return; }
+  if (precio > normalCombo(sel) + 0.004 && !confirm('El combo sale MÁS CARO que comprar los productos sueltos. ¿Crearlo así?')) return;
+  $('cb-add').disabled = true; say('cb-msg', 'Creando el combo…');
+  try {
+    const f = $('cb-img').files[0], imagen_url = f ? await subir(f, 'combo', 700, 0.85) : null;
+    const { data, error } = await sb.from('combos').insert({
+      nombre, descripcion: $('cb-des').value.trim() || null, imagen_url, precio: Math.round(precio * 100) / 100,
+      sucursal_id: $('cb-loc').value ? Number($('cb-loc').value) : null, inicia: $('cb-ini').value || null, termina: $('cb-fin').value || null
+    }).select().single();
+    if (error) throw error;
+    const r = await sb.from('combo_items').insert(sel.map(x => ({ combo_id: data.id, producto_id: x.p.id, cantidad: x.q })));
+    if (r.error) { await sb.from('combos').delete().eq('id', data.id); throw r.error; }
+    ['cb-nom', 'cb-des', 'cb-img', 'cb-precio', 'cb-bus', 'cb-ini', 'cb-fin'].forEach(i => $(i).value = '');
+    document.querySelectorAll('#cb-prods [data-cbp]').forEach(c => { c.checked = false; });
+    say('cb-msg', 'Combo creado. Los clientes ya lo ven en la tienda, en la sección “Combos”.'); await loadCombos();
+  } catch (e) { say('cb-msg', /combos|combo_items/.test((e && e.message) || '') ? 'Falta ejecutar supabase_v24.sql en Supabase.' : 'No se pudo crear: ' + ((e && e.message) || e), true); }
+  $('cb-add').disabled = false;
+};
+function renderCombosAd() {
+  $('cb-list').innerHTML = combosAd.length ? combosAd.map(c => {
+    const its = itemsComboAd.filter(i => i.combo_id === c.id), normal = its.reduce((s, i) => s + Number((prods.find(p => p.id === i.producto_id) || {}).precio || 0) * i.cantidad, 0), ah = normal - Number(c.precio);
+    const [txt, cls] = estadoCamp(c);
+    return `<div class="line" style="align-items:flex-start;gap:10px">${c.imagen_url ? `<img src="${esc(c.imagen_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none">` : '<div style="width:56px;height:56px;border-radius:10px;background:#dde3ea;display:grid;place-items:center;flex:none">🎁</div>'}
+      <div style="flex:1;min-width:0"><b>${esc(c.nombre)}</b> <span class="badge ${cls}">${txt}</span>
+        <div class="mu">${its.map(i => `${i.cantidad} × ${esc((prods.find(p => p.id === i.producto_id) || {}).nombre || 'producto')}`).join(' + ')}</div>
+        <div><b>${money(c.precio)}</b> <span class="mu">· suelto ${money(normal)}${ah > 0.004 ? ` · ahorra ${money(ah)} (${Math.round(ah / normal * 100)}%)` : ''} · ${esc(nomLocalAd(c.sucursal_id))}</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-cbpre="${c.id}">Cambiar precio</button>
+          <button class="btn sm" data-cba="${c.id}">${c.activo ? 'Pausar' : 'Activar'}</button><button class="btn sm" data-cbx="${c.id}">Quitar</button></div></div></div>`;
+  }).join('') : '<div class="mu">Todavía no hay combos.</div>';
+}
+$('cb-list').onclick = async e => {
+  const p = e.target.closest('[data-cbpre]'), a = e.target.closest('[data-cba]'), x = e.target.closest('[data-cbx]');
+  if (p) { const c = combosAd.find(z => z.id == p.dataset.cbpre), v = prompt('Nuevo precio del combo ($):', Number(c.precio).toFixed(2)); if (v === null) return; const n = parseFloat(v);
+    if (!(n >= 0)) { say('cb-msg', 'Precio no válido.', true); return; } await sb.from('combos').update({ precio: Math.round(n * 100) / 100 }).eq('id', c.id); say('cb-msg', 'Precio actualizado. Los pedidos nuevos usan el precio nuevo.'); await loadCombos(); }
+  else if (a) { const c = combosAd.find(z => z.id == a.dataset.cba); await sb.from('combos').update({ activo: !c.activo }).eq('id', c.id); await loadCombos(); }
+  else if (x && confirm('¿Quitar este combo? Los pedidos que ya se hicieron no cambian.')) { await sb.from('combos').delete().eq('id', Number(x.dataset.cbx)); await loadCombos(); }
+};
+
+/* ================= INVENTARIO CON CÓDIGOS QR ================= */
+function enlaceProductoQR(codigo, lid) {
+  const madre = ((typeof locales !== 'undefined' ? locales : []).find(l => l.es_madre) || {}).id;
+  return location.origin + '/?p=' + encodeURIComponent(codigo) + (lid && lid !== madre ? '&l=' + lid : '');
+}
+function abrirInventarioQR() {
+  const locs = typeof locales !== 'undefined' ? locales : [];
+  const ov = hsOverlay(`<h2 style="margin:0 0 4px">📥 Inventario con códigos QR</h2>
+    <div class="mu">Elige el local y cómo lo quieres. El QR de cada producto lleva a la tienda de ese local con el producto ya abierto.</div>
+    <div class="hs-filtros hs-no"><select data-iq="loc">${locs.map(l => `<option value="${l.id}">${esc(l.nombre)}</option>`).join('')}</select>
+      <select data-iq="lay"><option value="etq">Etiquetas para pegar</option><option value="lis">Lista con QR</option></select></div>
+    <label class="hs-no" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-iq="st" style="width:auto"> Solo productos con existencia</label>
+    <div id="iq-area" style="margin-top:10px"></div>
+    <div class="hs-no" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn go" data-iq-print>🖨️ Imprimir / PDF</button><button class="btn" data-iq-img>🖼️ Imagen (JPG)</button><button class="btn" data-iq-csv>⬇️ CSV</button><button class="btn" data-hs-cerrar>Cerrar</button></div>`);
+  const est = () => ({ lid: Number(ov.querySelector('[data-iq="loc"]').value), lay: ov.querySelector('[data-iq="lay"]').value, st: ov.querySelector('[data-iq="st"]').checked });
+  const items = () => { const e = est(); return prods.filter(p => p.activo !== false && !estaOculto(e.lid, p.id) && (!e.st || disponibleEn(e.lid, p.id) > 0)).sort((a, b) => a.nombre.localeCompare(b.nombre)); };
+  const dibujar = () => {
+    const e = est(), lista = items(), nombreLocal = nomLocalAd(e.lid), area = ov.querySelector('#iq-area');
+    const cab = `<div style="margin-bottom:8px"><b style="font-size:17px">CRISS’ STORE · Inventario</b><div class="mu">${esc(nombreLocal)} · ${new Date().toLocaleDateString('es')} · ${lista.length} producto(s)</div></div>`;
+    area.innerHTML = cab + (e.lay === 'etq'
+      ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${lista.map(p => `<div style="border:1px solid #cfd6de;border-radius:12px;padding:10px;text-align:center;page-break-inside:avoid;break-inside:avoid"><div data-qr="${esc(p.codigo)}" style="display:flex;justify-content:center"></div><b style="display:block;margin-top:6px;font-size:14px;line-height:1.2">${esc(p.nombre)}</b><div class="mu" style="font-size:12px">${esc([p.marca, p.especificacion].filter(Boolean).join(' · '))}</div><div style="font:600 12px monospace;color:#5d6b7a">${esc(p.codigo)}</div><b style="font-size:17px">${money(p.precio)}</b></div>`).join('')}</div>`
+      : `<div style="overflow-x:auto"><table class="hs-tab"><tr><th>QR</th><th>Código</th><th>Producto</th><th>Marca · Espec.</th><th>Precio</th><th>Existencia</th></tr>${lista.map(p => `<tr><td><div data-qr="${esc(p.codigo)}"></div></td><td style="font-family:monospace">${esc(p.codigo)}</td><td><b>${esc(p.nombre)}</b></td><td>${esc([p.marca, p.especificacion].filter(Boolean).join(' · '))}</td><td>${money(p.precio)}</td><td>${disponibleEn(e.lid, p.id)}</td></tr>`).join('')}</table></div>`)
+      || '';
+    if (!lista.length) area.innerHTML += '<div class="mu">No hay productos con esas condiciones.</div>';
+    const tam = e.lay === 'etq' ? 120 : 64;
+    area.querySelectorAll('[data-qr]').forEach(d => { try { new QRCode(d, { text: enlaceProductoQR(d.dataset.qr, e.lid), width: tam, height: tam, correctLevel: QRCode.CorrectLevel.M }); } catch (err) { d.textContent = '(QR)'; } });
+  };
+  ov.addEventListener('change', e => { if (e.target.dataset.iq) dibujar(); });
+  ov.addEventListener('click', async e => {
+    if (e.target.closest('[data-iq-print]')) window.print();
+    if (e.target.closest('[data-iq-csv]')) {
+      const el = est();
+      descargarCSV(`inventario-qr-${nomLocalAd(el.lid).replace(/[^\wáéíóúñ]+/gi, '_')}.csv`, [['Código', 'Producto', 'Marca', 'Especificación', 'Categoría', 'Precio', 'Costo', 'Existencia', 'Enlace del QR']]
+        .concat(items().map(p => [p.codigo, p.nombre, p.marca || '', p.especificacion || '', p.categoria || '', Number(p.precio || 0).toFixed(2), Number(p.costo || 0).toFixed(2), disponibleEn(el.lid, p.id), enlaceProductoQR(p.codigo, el.lid)])));
+    }
+    if (e.target.closest('[data-iq-img]')) {
+      if (typeof html2canvas !== 'function') { alert('No se pudo cargar la herramienta de imágenes. Usa Imprimir / PDF.'); return; }
+      if (items().length > 60 && !confirm('La lista es larga y la imagen puede salir muy grande. Para listas largas conviene Imprimir / PDF. ¿Seguir?')) return;
+      const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Generando…';
+      try { const cv = await html2canvas(ov.querySelector('#iq-area'), { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'inventario-qr.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/jpeg', 0.92); }
+      catch (err) { alert('No se pudo generar la imagen: ' + (err.message || err)); }
+      b.disabled = false; b.textContent = '🖼️ Imagen (JPG)';
+    }
+  });
+  dibujar();
+}
+$('iq-abrir').onclick = abrirInventarioQR;

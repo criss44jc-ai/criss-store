@@ -172,6 +172,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
     <div class="strip" id="pstrip"></div>
   </div>
 
+  <div id="combosbox" class="hide"></div>
   <h2>Elige tu producto</h2>
   <div class="chips hide" id="chips"></div>
   <div id="cat"></div>
@@ -217,6 +218,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
   <h2>Paga ahora 💸</h2>
   <div class="mu">Hola <b id="pynom"></b> 👋 Elige cuánto quieres pagar y cómo.</div>
   <div style="margin:10px 0">Monto a pagar: <span class="total" id="pymonto"></span></div>
+  <details id="pydetw" open style="margin:8px 0"><summary><b>📋 Detalle de lo que debes</b></summary><div id="pydet" style="margin-top:6px"></div></details>
   <div id="pyopts"></div>
   <div class="mu">Si el método tiene un código QR, escanéalo o guárdalo (mantén presionada la imagen). Después de pagar, sube tu comprobante desde la app.</div>
   <div id="pymet"></div>
@@ -258,6 +260,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 <script src="mascota-pixel.js"></script>
 <script src="instalar.js"></script>
 <script src="perfil.js"></script>
+<script src="combos.js"></script>
 <script src="baraja.js"></script>
 <script src="juegos.js"></script>
 <script>
@@ -398,6 +401,7 @@ function renderMenu(secs) {
     secs.map(x => item(x.k, x.foto ? `<span class="sfoto" style="background-image:url(&quot;${esc(x.foto)}&quot;)"></span>` : icono(x.k, x.nombre), x.nombre, x.items.length)).join('') +
     '<div class="sdiv"></div>' +
     (!$('promos').classList.contains('hide') ? '<button class="sitem" data-go="promos"><span>🎁 Promociones</span></button>' : '') +
+    (typeof cbItemMenu === 'function' ? cbItemMenu() : '') +
     '<button class="sitem" data-go="perfil"><span>👤 Mi perfil y mis pedidos</span></button>' +
     '<button class="sitem" data-go="cuenta"><span>🧾 Mi cuenta</span></button>' +
     (typeof jgPendientes === 'function' ? '<button class="sitem" data-go="juegos"><span>🎮 Juegos y premios</span>' + (jgPendientes() > 0 ? '<small class="cnt">' + jgPendientes() + '</small>' : '') + '</button>' : '') +
@@ -430,6 +434,7 @@ $('sidenav').onclick = e => {
     if (go.dataset.go === 'promos') $('promos').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (go.dataset.go === 'cuenta') $('acc').scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (go.dataset.go === 'perfil') pfAbrir();
+    if (go.dataset.go === 'combos') cbIrASeccion();
     if (go.dataset.go.startsWith('suc:')) location.href = sucUrl(go.dataset.go.slice(4));
     if (go.dataset.go === 'buzon') $('bzabrir').click();
     if (go.dataset.go === 'mascota') restablecerMascota();
@@ -524,7 +529,9 @@ $('sok').onclick = async () => {
   if (!cur) return;
   const mod = (document.querySelector('input[name=mod]:checked') || {}).value || 'inmediato';
   $('sok').disabled = true;
-  const { data, error } = await sb.rpc('registrar_compra', { p_cliente: $('cl').value, p_codigo: cur.codigo, p_cantidad: qty, p_modalidad: mod, p_sucursal: LOCAL });
+  const { data, error } = cur.combo
+    ? await sb.rpc('registrar_combo', { p_cliente: $('cl').value, p_combo: cur.id, p_cantidad: qty, p_modalidad: mod, p_sucursal: LOCAL })
+    : await sb.rpc('registrar_compra', { p_cliente: $('cl').value, p_codigo: cur.codigo, p_cantidad: qty, p_modalidad: mod, p_sucursal: LOCAL });
   $('sok').disabled = false;
   const prod = cur, nombre = cur.nombre, n = qty;
   closeSheet();
@@ -534,7 +541,8 @@ $('sok').onclick = async () => {
     say('bm', `Listo ${nombreDe($('cl').value)}: ${n} × ${nombre} quedó en tu cuenta (${cuando}).${prod.precio != null ? ' Total: ' + money(prod.precio * n) + '.' : ''}`);
     if (mod === 'inmediato') abrirPago();
   }
-  loadAccount(); loadCatalog().then(() => { if (!error) tipCompra(prod); });
+  if (prod.combo) cbCargar();                                     // se actualizan las existencias de los combos
+  loadAccount(); loadCatalog().then(() => { if (error) return; if (prod.combo) habla('🎁 ¡Buen combo, {cliente}! Ahorraste con tu pedido.'); else tipCompra(prod); });
 };
 
 /* ---------- Pago (Yappy / cuenta) y comprobante ---------- */
@@ -552,7 +560,7 @@ async function reducir(file, max = 1400, q = 0.85) {
 function montoSeleccionado() {
   const d = datosPago, r = document.querySelector('input[name=pym]:checked');
   const v = r ? r.value : (Number(d.a_pagar) > 0 ? 'hoy' : 'todo');
-  return v === 'todo' ? Number(d.total_pendiente) : Number(d.a_pagar);
+  return v === 'todo' ? Number(d.total_pendiente) : v === 'venc' ? Number(d.vencido) : Number(d.a_pagar);
 }
 function pintarMonto() { $('pymonto').textContent = money(montoSeleccionado()); }
 async function abrirPago() {
@@ -565,7 +573,12 @@ async function abrirPago() {
   if (!d || !(total > 0)) { say('bm', 'No tienes pagos pendientes. ¡Estás al día! 🎉'); return; }
   d.total_pendiente = total;
   datosPago = d;
+  const rp = await sb.rpc('mis_pedidos', { p_cliente: c }), pedPend = ((rp && rp.data) || []).filter(p => !p.pagada);
+  $('pydet').innerHTML = pedPend.length ? pfHtmlDeuda(pedPend) : '<div class="mu">No tienes pagos pendientes.</div>';
+  const venc = pedPend.filter(p => p.vence < pfHoy()).reduce((t, p) => t + Math.max(0, Number(p.monto) - Number(p.pagado || 0)), 0);
+  d.vencido = venc;
   const opts = [];
+  if (venc > 0.004 && venc < hoy - 0.004) opts.push(['venc', `Solo lo vencido: ${money(venc)}`]);
   if (hoy > 0) opts.push(['hoy', `Lo que toca pagar hoy: ${money(hoy)}`]);
   if (total > hoy + 0.004) opts.push(['todo', `Todo lo pendiente: ${money(total)}${hoy > 0 ? '' : ' (adelantar pago)'}`]);
   $('pyopts').innerHTML = opts.length > 1
@@ -964,6 +977,7 @@ try { const c = JSON.parse(localStorage.getItem('marca_' + (LOCAL || 0))); if (c
   await loadLocalTienda();
   jgMontar();
   pfMontar();
+  cbMontar();
   // si la tienda se abrió sin internet, al volver la conexión se recarga sola para traer los datos (espera a que termine el juego)
   window.addEventListener('online', () => { if (!window.__sinRedAlArrancar) return; if (JG.enCurso && !JG.enCurso.fin) window.__recargarAlTerminar = true; else location.reload(); });
   await Promise.all([loadClients(), loadCatalog(), loadFrases(), loadModoMascota()]);
@@ -972,6 +986,7 @@ try { const c = JSON.parse(localStorage.getItem('marca_' + (LOCAL || 0))); if (c
   jgCargar();
   mostrarPopup();
   sucCargar();
+  cbCargar();
   setTimeout(() => {
     try { if ('ontouchstart' in window && window.innerWidth < 900 && !localStorage.getItem('hint_menu')) { instAviso('👉 Desliza el dedo hacia la derecha para abrir el menú'); localStorage.setItem('hint_menu', '1'); } } catch (e) {}
   }, 7000);

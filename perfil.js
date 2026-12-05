@@ -22,6 +22,8 @@ function pfEstilos() {
   .pf-res div{background:#f4f6f9;border-radius:12px;padding:10px 6px;text-align:center}
   .pf-res b{display:block;font-size:17px}.pf-res span{font-size:12px;color:#5d6b7a}
   .pf-res .mal{background:#ffe3e3}.pf-res .mal b{color:#c92a2a}
+  .pf-gh{display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;padding:7px 10px;border-radius:10px;background:#f4f6f9;font-size:15px}
+  .pf-grp.venc .pf-gh{background:#ffe3e3}.pf-grp.hoy .pf-gh{background:#ffe8cc}.pf-grp.prox .pf-gh{background:#fff3bf}
   .pf-ped{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border:2px solid var(--ln,#dde3ea);border-radius:12px;padding:10px;margin:6px 0}
   .pf-ped.venc{border-color:#ffa8a8;background:#fff5f5}
   .pf-ped .mu{font-size:13px}
@@ -101,20 +103,41 @@ function pfPintarCabecera(c) {
 }
 
 /* ---------------- pedidos por pagar ---------------- */
+const pfDebe = p => Math.max(0, Number(p.monto) - Number(p.pagado || 0));
+function pfInsignia(p, hoy) {
+  const v = p.vence, tarde = v < hoy, dias = tarde ? Math.round((new Date(hoy + 'T00:00:00') - new Date(v + 'T00:00:00')) / 86400000) : 0;
+  return p.historico ? `<span class="pf-b ${tarde ? 'mal' : ''}">Pedido anterior · pagar el ${pfDdmm(v)}</span>`
+    : tarde ? `<span class="pf-b mal">Vencido hace ${dias} día${dias === 1 ? '' : 's'}</span>`
+    : v === hoy ? '<span class="pf-b hoy">Toca pagar hoy</span>'
+    : p.modalidad === 'inmediato' ? '<span class="pf-b hoy">Pago inmediato</span>' : `<span class="pf-b">Pagar el ${pfDdmm(v)}</span>`;
+}
+function pfFilaPedido(p, hoy) {
+  const parcial = Number(p.pagado) > 0 ? `<div class="mu">Ya abonaste ${pfMoney(p.pagado)} de ${pfMoney(p.monto)}</div>` : '';
+  return `<div class="pf-ped ${p.vence < hoy ? 'venc' : ''}"><div style="min-width:0"><b>${esc(p.producto)} × ${p.cantidad}</b><div class="mu">${esc(p.factura || '')} · pedido del ${pfDdmm(String(p.fecha).slice(0, 10))}</div>${parcial}${pfInsignia(p, hoy)}</div><b style="white-space:nowrap">${pfMoney(pfDebe(p))}</b></div>`;
+}
+function pfFilaCombo(f, hoy) {
+  const total = f.items.reduce((s, p) => s + pfDebe(p), 0), p0 = f.items[0];
+  return `<div class="pf-ped ${p0.vence < hoy ? 'venc' : ''}"><div style="min-width:0"><b>🎁 ${esc(f.nombre)}</b><div class="mu">${f.items.map(p => `${p.cantidad} × ${esc(p.producto)}`).join(' · ')}</div><div class="mu">pedido del ${pfDdmm(String(p0.fecha).slice(0, 10))}</div>${pfInsignia(p0, hoy)}</div><b style="white-space:nowrap">${pfMoney(total)}</b></div>`;
+}
+// Todo lo que debe, separado: vencido · toca pagar hoy · por pagar más adelante (cada grupo con su subtotal; los combos van juntos)
+function pfHtmlDeuda(ped) {
+  const hoy = pfHoy();
+  const grupos = [['venc', '🔴 Vencido', p => p.vence < hoy], ['hoy', '🟠 Toca pagar hoy', p => p.vence === hoy], ['prox', '🟡 Por pagar más adelante', p => p.vence > hoy]];
+  return grupos.map(([k, titulo, f]) => {
+    const items = ped.filter(f); if (!items.length) return '';
+    const filas = [], porCombo = {};
+    items.forEach(p => {
+      if (p.combo_ref) { if (!porCombo[p.combo_ref]) { porCombo[p.combo_ref] = { combo: true, nombre: p.combo_nombre, items: [] }; filas.push(porCombo[p.combo_ref]); } porCombo[p.combo_ref].items.push(p); }
+      else filas.push({ combo: false, p });
+    });
+    return `<div class="pf-grp ${k}"><div class="pf-gh"><b>${titulo}</b><b>${pfMoney(items.reduce((s, p) => s + pfDebe(p), 0))}</b></div>${filas.map(x => x.combo ? pfFilaCombo(x, hoy) : pfFilaPedido(x.p, hoy)).join('')}</div>`;
+  }).join('');
+}
 function pfPintarPedidos() {
-  const hoy = pfHoy(), debe = p => Math.max(0, Number(p.monto) - Number(p.pagado || 0));
-  const pend = PF.pedidos.filter(p => !p.pagada).sort((a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id));
-  const total = pend.reduce((s, p) => s + debe(p), 0), venc = pend.filter(p => p.vence < hoy).reduce((s, p) => s + debe(p), 0), toca = pend.filter(p => p.vence <= hoy).reduce((s, p) => s + debe(p), 0);
+  const hoy = pfHoy(), pend = PF.pedidos.filter(p => !p.pagada);
+  const total = pend.reduce((s, p) => s + pfDebe(p), 0), venc = pend.filter(p => p.vence < hoy).reduce((s, p) => s + pfDebe(p), 0), toca = pend.filter(p => p.vence <= hoy).reduce((s, p) => s + pfDebe(p), 0);
   pfq('pfresumen').innerHTML = pend.length ? `<div class="pf-res"><div><b>${pfMoney(total)}</b><span>Total por pagar</span></div><div class="${toca > 0 ? 'mal' : ''}"><b>${pfMoney(toca)}</b><span>Toca pagar hoy</span></div><div class="${venc > 0 ? 'mal' : ''}"><b>${pfMoney(venc)}</b><span>Vencido</span></div></div>` : '';
-  pfq('pfpend').innerHTML = pend.length ? pend.map(p => {
-    const v = p.vence, tarde = v < hoy, dias = tarde ? Math.round((new Date(hoy + 'T00:00:00') - new Date(v + 'T00:00:00')) / 86400000) : 0;
-    const badge = p.historico ? `<span class="pf-b ${tarde ? 'mal' : ''}">Pedido anterior · pagar el ${pfDdmm(v)}</span>`
-      : tarde ? `<span class="pf-b mal">Vencido hace ${dias} día${dias === 1 ? '' : 's'}</span>`
-      : v === hoy ? '<span class="pf-b hoy">Toca pagar hoy</span>'
-      : p.modalidad === 'inmediato' ? '<span class="pf-b hoy">Pago inmediato</span>' : `<span class="pf-b">Pagar el ${pfDdmm(v)}</span>`;
-    const parcial = Number(p.pagado) > 0 ? `<div class="mu">Ya abonaste ${pfMoney(p.pagado)} de ${pfMoney(p.monto)}</div>` : '';
-    return `<div class="pf-ped ${tarde ? 'venc' : ''}"><div style="min-width:0"><b>${esc(p.producto)} × ${p.cantidad}</b><div class="mu">${esc(p.factura || '')} · pedido del ${pfDdmm(String(p.fecha).slice(0, 10))}</div>${parcial}${badge}</div><b style="white-space:nowrap">${pfMoney(debe(p))}</b></div>`;
-  }).join('') : '<div class="jg-ok" style="margin:8px 0;font-weight:700;color:#0b7a75">✅ ¡Estás al día! No tienes pagos pendientes. 🎉</div>';
+  pfq('pfpend').innerHTML = pend.length ? pfHtmlDeuda(pend) : '<div class="jg-ok" style="margin:8px 0;font-weight:700;color:#0b7a75">✅ ¡Estás al día! No tienes pagos pendientes. 🎉</div>';
   pfq('pfpagar').classList.toggle('hide', !pend.length);
 }
 

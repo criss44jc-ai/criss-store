@@ -48,6 +48,7 @@ async function loadAll() {
   if (typeof loadPopups === 'function') loadPopups();
   if (typeof loadMetodos === 'function') loadMetodos();
   if (typeof renderRecordatorios === 'function') renderRecordatorios();
+  if (typeof loadCombos === 'function') loadCombos();
   if (typeof loadBuzon === 'function') loadBuzon();
   if (typeof loadExtras === 'function') loadExtras();
   if (typeof loadReports === 'function') loadReports();
