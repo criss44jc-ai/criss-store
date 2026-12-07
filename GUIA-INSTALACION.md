@@ -100,10 +100,12 @@ En `/admin.html` → **Inventario → Combos 🎁** juntas varios productos en u
 ## Inventario con códigos QR
 
 En **Inventario → Inventario con códigos QR 📥** eliges el **local** y cómo lo quieres:
-- **Etiquetas para pegar:** una tarjeta por producto con su QR grande, nombre, código y precio.
-- **Lista con QR:** una tabla con QR, código, producto, marca, precio y existencia.
+- **Etiquetas para pegar:** una tarjeta por producto con su **foto** y su QR lado a lado, y debajo el nombre, la marca, el código y el precio.
+- **Lista con QR:** una tabla con foto, QR, código, producto, marca, precio y existencia.
 
-Puedes sacar **solo los productos con existencia**. Se descarga como **imagen (JPG)**, se **imprime o guarda como PDF**, o se baja en **CSV** (con el enlace de cada QR, el costo y la existencia, para abrirlo en Excel). El QR de cada producto lleva a la tienda de ese local con el producto ya abierto; los productos ocultos en ese local no aparecen. Para listas muy largas conviene Imprimir / PDF.
+Con la casilla **Con la foto de cada producto** (marcada por defecto) eliges si salen las fotos. La foto, el QR y los datos de cada tarjeta salen del mismo producto, así siempre concuerdan. Los productos sin foto muestran el mismo ícono 🛍️ que ve el cliente en la tienda.
+
+Puedes sacar **solo los productos con existencia**. Se descarga como **imagen (JPG)**, se **imprime o guarda como PDF**, o se baja en **CSV** (con el enlace de cada QR y de cada foto, el costo y la existencia, para abrirlo en Excel). El QR de cada producto lleva a la tienda de ese local con el producto ya abierto; los productos ocultos en ese local no aparecen. Para listas muy largas conviene Imprimir / PDF.
 
 ## Lo que debe el cliente, separado
 
