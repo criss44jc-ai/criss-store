@@ -128,7 +128,7 @@ function hsEstilos() {
   .hs-score.ok{border-color:#2f9e44;color:#2b8a3e}.hs-score.gold{border-color:#f59f00;color:#b36b00}.hs-score.low{border-color:#e03131;color:#c92a2a}
   .hs-tab{width:100%;border-collapse:collapse;font-size:13px}.hs-tab th{text-align:left;padding:6px 6px;background:#f4f6f9;position:sticky;top:0;white-space:nowrap}.hs-tab td{padding:6px;border-bottom:1px solid #e9edf2;white-space:nowrap}
   .hs-tab tr.ant td{color:#7a8794}.hs-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.hs-filtros select,.hs-filtros input{flex:1;min-width:120px}
-  @media print{body>*:not(#hs-ov){display:none!important}#hs-ov{position:static!important;background:#fff!important;display:block!important}#hs-ov>div{max-height:none!important;box-shadow:none!important;max-width:none!important}.hs-no{display:none!important}}`;
+  @media print{body>*:not(#hs-ov){display:none!important}#hs-ov{position:static!important;background:#fff!important;display:block!important}#hs-ov>div{max-height:none!important;overflow:visible!important;box-shadow:none!important;max-width:none!important;padding:0!important}.hs-no{display:none!important}#hs-ov [style*="max-height"]{max-height:none!important;overflow:visible!important}}`;
   document.head.appendChild(st);
 }
 const hsOverlay = html => {

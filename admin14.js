@@ -88,40 +88,69 @@ function enlaceProductoQR(codigo, lid) {
   const madre = ((typeof locales !== 'undefined' ? locales : []).find(l => l.es_madre) || {}).id;
   return location.origin + '/?p=' + encodeURIComponent(codigo) + (lid && lid !== madre ? '&l=' + lid : '');
 }
+const IQ_CSS = `
+  .iq-hoja{background:#fff;border:1px dashed #b8c2cc;border-radius:10px;padding:10px;margin:0 0 14px}
+  .iq-cab{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;border-bottom:2px solid #12263a;padding-bottom:4px;margin-bottom:8px;font-size:13px}
+  .iq-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(var(--iqmin,150px),1fr))}
+  .iq-card{border:1px solid #cfd6de;border-radius:12px;padding:8px;text-align:center;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+  .iq-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.2;margin-top:6px}
+  @page{size:letter portrait;margin:10mm}
+  @media print{
+    .iq-hoja{break-after:page;page-break-after:always;border:0;border-radius:0;padding:0;margin:0;height:256mm;overflow:hidden;display:flex;flex-direction:column}
+    .iq-hoja:last-child{break-after:auto;page-break-after:auto}
+    .iq-grid{flex:1;gap:4mm;grid-template-columns:repeat(var(--iqcols),1fr)!important;grid-template-rows:repeat(var(--iqrows),1fr)}
+    .iq-card{display:flex;flex-direction:column;justify-content:center;align-items:center}
+    .hs-tab th{position:static}
+  }`;
+// cuántos caben por hoja de papel: etiquetas con foto (2 columnas), etiquetas sin foto (3 columnas) y lista
+const iqOpciones = (lay, fo) => lay === 'etq' ? (fo ? { op: [4, 6, 8], def: 8, cols: 2 } : { op: [6, 9, 12], def: 12, cols: 3 }) : { op: [6, 8, 10], def: 10, cols: 1 };
+
 function abrirInventarioQR() {
   const locs = typeof locales !== 'undefined' ? locales : [];
-  const ov = hsOverlay(`<h2 style="margin:0 0 4px">📥 Inventario con códigos QR</h2>
-    <div class="mu">Elige el local y cómo lo quieres. El QR de cada producto lleva a la tienda de ese local con el producto ya abierto.</div>
+  const css = document.createElement('style'); css.id = 'iq-css'; css.textContent = IQ_CSS; document.head.appendChild(css);        // solo mientras esta ventana está abierta
+  const ov = hsOverlay(`<h2 class="hs-no" style="margin:0 0 4px">📥 Inventario con códigos QR</h2>
+    <div class="mu hs-no">Elige el local y cómo lo quieres. El QR de cada producto lleva a la tienda de ese local con el producto ya abierto. Al imprimir o guardar en PDF, <b>cada hoja de papel</b> sale con su encabezado y su número.</div>
     <div class="hs-filtros hs-no"><select data-iq="loc">${locs.map(l => `<option value="${l.id}">${esc(l.nombre)}</option>`).join('')}</select>
-      <select data-iq="lay"><option value="etq">Etiquetas para pegar</option><option value="lis">Lista con QR</option></select></div>
+      <select data-iq="lay"><option value="etq">Etiquetas para pegar</option><option value="lis">Lista con QR</option></select>
+      <select data-iq="pp"></select></div>
     <label class="hs-no" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-iq="fo" checked style="width:auto"> Con la foto de cada producto</label>
     <label class="hs-no" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-iq="st" style="width:auto"> Solo productos con existencia</label>
     <div id="iq-area" style="margin-top:10px"></div>
-    <div class="hs-no" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn go" data-iq-print>🖨️ Imprimir / PDF</button><button class="btn" data-iq-img>🖼️ Imagen (JPG)</button><button class="btn" data-iq-csv>⬇️ CSV</button><button class="btn" data-hs-cerrar>Cerrar</button></div>`);
-  const est = () => ({ lid: Number(ov.querySelector('[data-iq="loc"]').value), lay: ov.querySelector('[data-iq="lay"]').value, st: ov.querySelector('[data-iq="st"]').checked, fo: ov.querySelector('[data-iq="fo"]').checked });
+    <div class="hs-no" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn go" data-iq-print>🖨️ Imprimir / PDF</button><button class="btn" data-iq-img>🖼️ Imagen (JPG)</button><button class="btn" data-iq-csv>⬇️ CSV</button><button class="btn" data-hs-cerrar>Cerrar</button></div>
+    <div class="mu hs-no" style="margin-top:6px">Para guardar en PDF: toca <b>Imprimir / PDF</b> y en “Destino” elige <b>Guardar como PDF</b>.</div>`);
+  const obs = new MutationObserver(() => { if (!document.getElementById('iq-area')) { css.remove(); obs.disconnect(); } }); obs.observe(document.body, { childList: true });
+  const val = q => ov.querySelector(`[data-iq="${q}"]`);
+  const sincronizarPP = () => {                                              // las opciones de "por hoja" dependen del formato
+    const lay = val('lay').value, fo = val('fo').checked, o = iqOpciones(lay, fo), sel = val('pp'), clave = lay + (fo ? 'f' : 'n');
+    if (sel.dataset.clave !== clave) { sel.innerHTML = o.op.map(n => `<option value="${n}" ${n === o.def ? 'selected' : ''}>${n} por hoja</option>`).join(''); sel.dataset.clave = clave; }
+  };
+  const est = () => { sincronizarPP(); return { lid: Number(val('loc').value), lay: val('lay').value, st: val('st').checked, fo: val('fo').checked, pp: Number(val('pp').value) }; };
   const items = () => { const e = est(); return prods.filter(p => p.activo !== false && !estaOculto(e.lid, p.id) && (!e.st || disponibleEn(e.lid, p.id) > 0)).sort((a, b) => a.nombre.localeCompare(b.nombre)); };
   // la foto, el QR y los datos de cada tarjeta salen del mismo producto, así siempre concuerdan
   const urlImg = u => /^https?:/i.test(u) ? u + (u.includes('?') ? '&' : '?') + 'cors=1' : u;            // evita usar una copia guardada sin permiso para la imagen
   const cajaFoto = (p, tam) => `<div data-foto="${esc(p.codigo)}" style="width:${tam}px;height:${tam}px;border-radius:10px;background:#e9edf2;display:grid;place-items:center;overflow:hidden;position:relative;flex:none;font-size:${Math.round(tam / 2.6)}px">🛍️${p.imagen_url ? `<img src="${esc(urlImg(p.imagen_url))}" crossorigin="anonymous" alt="${esc(p.nombre)}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : ''}</div>`;
+  const nombreEspec = p => esc([p.marca, p.especificacion].filter(Boolean).join(' · '));
   const dibujar = () => {
-    const e = est(), lista = items(), nombreLocal = nomLocalAd(e.lid), area = ov.querySelector('#iq-area');
-    const cab = `<div style="margin-bottom:8px"><b style="font-size:17px">CRISS’ STORE · Inventario</b><div class="mu">${esc(nombreLocal)} · ${new Date().toLocaleDateString('es')} · ${lista.length} producto(s)</div></div>`;
-    const nombreEspec = p => esc([p.marca, p.especificacion].filter(Boolean).join(' · '));
-    area.innerHTML = cab + (e.lay === 'etq'
-      ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${e.fo ? 230 : 150}px,1fr));gap:10px">${lista.map(p => `<div data-tarjeta="${esc(p.codigo)}" style="border:1px solid #cfd6de;border-radius:12px;padding:10px;text-align:center;page-break-inside:avoid;break-inside:avoid"><div style="display:flex;gap:8px;justify-content:center;align-items:center">${e.fo ? cajaFoto(p, 96) : ''}<div data-qr="${esc(p.codigo)}" style="display:flex;justify-content:center"></div></div><b style="display:block;margin-top:6px;font-size:14px;line-height:1.2">${esc(p.nombre)}</b><div class="mu" style="font-size:12px">${nombreEspec(p)}</div><div style="font:600 12px monospace;color:#5d6b7a">${esc(p.codigo)}</div><b style="font-size:17px">${money(p.precio)}</b></div>`).join('')}</div>`
-      : `<div style="overflow-x:auto"><table class="hs-tab"><tr>${e.fo ? '<th>Foto</th>' : ''}<th>QR</th><th>Código</th><th>Producto</th><th>Marca · Espec.</th><th>Precio</th><th>Existencia</th></tr>${lista.map(p => `<tr data-tarjeta="${esc(p.codigo)}">${e.fo ? `<td>${cajaFoto(p, 56)}</td>` : ''}<td><div data-qr="${esc(p.codigo)}"></div></td><td style="font-family:monospace">${esc(p.codigo)}</td><td><b>${esc(p.nombre)}</b></td><td>${nombreEspec(p)}</td><td>${money(p.precio)}</td><td>${disponibleEn(e.lid, p.id)}</td></tr>`).join('')}</table></div>`);
-    if (!lista.length) area.innerHTML += '<div class="mu">No hay productos con esas condiciones.</div>';
-    const tam = e.lay === 'etq' ? (e.fo ? 96 : 120) : 64;
+    const e = est(), lista = items(), o = iqOpciones(e.lay, e.fo), nombreLocal = nomLocalAd(e.lid), area = ov.querySelector('#iq-area'), fecha = new Date().toLocaleDateString('es');
+    const hojas = []; for (let i = 0; i < lista.length; i += e.pp) hojas.push(lista.slice(i, i + e.pp));
+    const cuerpo = tr => e.lay === 'etq'
+      ? `<div class="iq-grid" style="--iqmin:${e.fo ? 230 : 150}px;--iqcols:${o.cols};--iqrows:${Math.ceil(e.pp / o.cols)}">${tr.map(p => `<div class="iq-card" data-tarjeta="${esc(p.codigo)}"><div style="display:flex;gap:8px;justify-content:center;align-items:center">${e.fo ? cajaFoto(p, 96) : ''}<div data-qr="${esc(p.codigo)}" style="display:flex;justify-content:center"></div></div><b class="iq-nm">${esc(p.nombre)}</b><div class="mu" style="font-size:12px">${nombreEspec(p)}</div><div style="font:600 12px monospace;color:#5d6b7a">${esc(p.codigo)}</div><b style="font-size:17px">${money(p.precio)}</b></div>`).join('')}</div>`
+      : `<div style="overflow-x:auto"><table class="hs-tab"><tr>${e.fo ? '<th>Foto</th>' : ''}<th>QR</th><th>Código</th><th>Producto</th><th>Marca · Espec.</th><th>Precio</th><th>Existencia</th></tr>${tr.map(p => `<tr data-tarjeta="${esc(p.codigo)}">${e.fo ? `<td>${cajaFoto(p, 56)}</td>` : ''}<td><div data-qr="${esc(p.codigo)}"></div></td><td style="font-family:monospace">${esc(p.codigo)}</td><td><b>${esc(p.nombre)}</b></td><td>${nombreEspec(p)}</td><td>${money(p.precio)}</td><td>${disponibleEn(e.lid, p.id)}</td></tr>`).join('')}</table></div>`;
+    area.innerHTML = lista.length
+      ? `<div class="mu hs-no" style="margin-bottom:8px">${lista.length} producto(s) en <b>${hojas.length} hoja(s)</b>. Cada recuadro punteado es una hoja de papel.</div>` +
+        hojas.map((tr, k) => `<section class="iq-hoja"><div class="iq-cab"><b>CRISS’ STORE · Inventario</b><span>${esc(nombreLocal)} · ${fecha}</span><span><b>Hoja ${k + 1} de ${hojas.length}</b></span></div>${cuerpo(tr)}</section>`).join('')
+      : '<div class="mu">No hay productos con esas condiciones.</div>';
+    const tam = e.lay === 'etq' ? 96 : 64;
     area.querySelectorAll('[data-qr]').forEach(d => { try { new QRCode(d, { text: enlaceProductoQR(d.dataset.qr, e.lid), width: tam, height: tam, correctLevel: QRCode.CorrectLevel.M }); } catch (err) { d.textContent = '(QR)'; } });
   };
   const esperarFotos = area => Promise.all([...area.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   ov.addEventListener('change', e => { if (e.target.dataset.iq) dibujar(); });
   ov.addEventListener('click', async e => {
-    if (e.target.closest('[data-iq-print]')) window.print();
+    if (e.target.closest('[data-iq-print]')) { await esperarFotos(ov.querySelector('#iq-area')); window.print(); }
     if (e.target.closest('[data-iq-csv]')) {
       const el = est();
       descargarCSV(`inventario-qr-${nomLocalAd(el.lid).replace(/[^\wáéíóúñ]+/gi, '_')}.csv`, [['Código', 'Producto', 'Marca', 'Especificación', 'Categoría', 'Precio', 'Costo', 'Existencia', 'Enlace del QR', 'Foto (enlace)']]
-        .concat(items().map(p => [p.codigo, p.nombre, p.marca || '', p.especificacion || '', p.categoria || '', Number(p.precio || 0).toFixed(2), Number(p.costo || 0).toFixed(2), disponibleEn(el.lid, p.id), enlaceProductoQR(p.codigo, el.lid), p.imagen_url || '']) ));
+        .concat(items().map(p => [p.codigo, p.nombre, p.marca || '', p.especificacion || '', p.categoria || '', Number(p.precio || 0).toFixed(2), Number(p.costo || 0).toFixed(2), disponibleEn(el.lid, p.id), enlaceProductoQR(p.codigo, el.lid), p.imagen_url || ''])));
     }
     if (e.target.closest('[data-iq-img]')) {
       if (typeof html2canvas !== 'function') { alert('No se pudo cargar la herramienta de imágenes. Usa Imprimir / PDF.'); return; }

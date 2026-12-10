@@ -103,6 +103,10 @@ En **Inventario → Inventario con códigos QR 📥** eliges el **local** y cóm
 - **Etiquetas para pegar:** una tarjeta por producto con su **foto** y su QR lado a lado, y debajo el nombre, la marca, el código y el precio.
 - **Lista con QR:** una tabla con foto, QR, código, producto, marca, precio y existencia.
 
+**Separado por hojas:** la lista se divide en hojas de papel, cada una con su encabezado (CRISS’ STORE · Inventario · local · fecha) y su número (**Hoja 1 de 3**). Con la opción **“por hoja”** eliges cuántos productos caben en cada una (por ejemplo 8 etiquetas con foto, 12 etiquetas sin foto o 10 filas de lista). En pantalla cada recuadro punteado es una hoja, y al imprimir cada una sale en su propia página tamaño carta, sin cortar ninguna etiqueta.
+
+**Para guardar en PDF:** toca **Imprimir / PDF** y, en la ventana de impresión, en “Destino” elige **Guardar como PDF**. El mismo botón funciona para el **reporte de clientes** y el **historial de cada cliente** (esos PDF también salían en blanco antes y ya están corregidos).
+
 Con la casilla **Con la foto de cada producto** (marcada por defecto) eliges si salen las fotos. La foto, el QR y los datos de cada tarjeta salen del mismo producto, así siempre concuerdan. Los productos sin foto muestran el mismo ícono 🛍️ que ve el cliente en la tienda.
 
 Puedes sacar **solo los productos con existencia**. Se descarga como **imagen (JPG)**, se **imprime o guarda como PDF**, o se baja en **CSV** (con el enlace de cada QR y de cada foto, el costo y la existencia, para abrirlo en Excel). El QR de cada producto lleva a la tienda de ese local con el producto ya abierto; los productos ocultos en ese local no aparecen. Para listas muy largas conviene Imprimir / PDF.
